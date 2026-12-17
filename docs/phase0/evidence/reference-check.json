@@ -1,0 +1,101 @@
+{
+  "status": "passed",
+  "errors": {
+    "gray_input": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "gray_normalized": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "gray_neutral_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "gray_neutral_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "gray_ilford_fb_classic_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "gray_ilford_fb_classic_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "gray_kodak_endura_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "gray_kodak_endura_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "chromatic_input": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "chromatic_normalized": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "chromatic_neutral_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "chromatic_neutral_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "chromatic_ilford_fb_classic_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "chromatic_ilford_fb_classic_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "chromatic_kodak_endura_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "chromatic_kodak_endura_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "edge_input": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "edge_normalized": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "edge_neutral_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "edge_neutral_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "edge_ilford_fb_classic_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "edge_ilford_fb_classic_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "edge_kodak_endura_linear": {
+      "max": 0.0,
+      "p99": 0.0
+    },
+    "edge_kodak_endura_encoded": {
+      "max": 0.0,
+      "p99": 0.0
+    }
+  }
+}

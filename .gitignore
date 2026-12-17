@@ -172,3 +172,6 @@ ipython_config.py
 
 # ===== PROJECT-SPECIFIC =====
 
+
+# Local native probe artifacts
+/tools/phase0/native/target/

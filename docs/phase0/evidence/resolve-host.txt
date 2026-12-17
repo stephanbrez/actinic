@@ -1,0 +1,8 @@
+Queried December 16, 2026; no Resolve launch or configuration change.
+Source: /opt/resolve/logs/rollinglog.txt, latest matching startup line:
+0x7f93d32e7000 | Main | INFO | 2026-11-14 22:13:39,649 | Running DaVinci Resolve Studio v21.2.0.0006 (Linux/Clang x86_64)
+Corroboration: ~/.local/share/DaVinciResolve/logs/LogArchive/ResolveDebug_1.txt has the same startup record.
+Installed docs/Welcome.txt and docs/ReadMe.html both identify Resolve 21.2.
+Installed /opt/resolve/bin/resolve timestamp: November 14, 2026.
+This identifies the latest recorded host run; it does not prove current plugin behavior or a new successful startup.
+User confirms Windows machine with Nikon Coolscan 8000 ED; Windows Resolve version and scan encoding not yet established.
