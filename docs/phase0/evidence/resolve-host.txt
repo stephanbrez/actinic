@@ -1,0 +1,6 @@
+Environment summary recorded December 16, 2026.
+The latest reviewed startup record identifies DaVinci Resolve Studio 21.2.0 build 6, Linux x86_64.
+Installed product documentation also identifies Resolve 21.2.
+Local log paths, process addresses and exact startup timestamps are omitted.
+This records the reviewed environment; it does not establish plugin behavior or a new successful startup.
+Capture target: a separate Windows machine with Nikon Coolscan 8000 ED; Windows Resolve version and scan encoding remain unconfirmed.
