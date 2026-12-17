@@ -1,0 +1,404 @@
+[
+  {
+    "name": "altgraph",
+    "version": "0.17.5",
+    "license_expression": null,
+    "license_field": "MIT",
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "cffi",
+    "version": "2.0.0",
+    "license_expression": "MIT",
+    "license_field": null,
+    "license_files": [
+      "LICENSE",
+      "AUTHORS"
+    ]
+  },
+  {
+    "name": "coloredlogs",
+    "version": "15.0.1",
+    "license_expression": null,
+    "license_field": "MIT",
+    "license_files": []
+  },
+  {
+    "name": "coverage",
+    "version": "7.14.0",
+    "license_expression": null,
+    "license_field": "Apache-2.0",
+    "license_files": [
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "flatbuffers",
+    "version": "25.12.19",
+    "license_expression": null,
+    "license_field": "Apache 2.0",
+    "license_files": []
+  },
+  {
+    "name": "humanfriendly",
+    "version": "10.0",
+    "license_expression": null,
+    "license_field": "MIT",
+    "license_files": []
+  },
+  {
+    "name": "imagecodecs",
+    "version": "2026.6.6",
+    "license_expression": null,
+    "license_field": "BSD-3-Clause",
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "ImageIO",
+    "version": "2.37.3",
+    "license_expression": "BSD-2-Clause",
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "iniconfig",
+    "version": "2.3.0",
+    "license_expression": "MIT",
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "Jinja2",
+    "version": "3.1.6",
+    "license_expression": null,
+    "license_field": null,
+    "license_files": [
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "MarkupSafe",
+    "version": "3.0.3",
+    "license_expression": "BSD-3-Clause",
+    "license_field": null,
+    "license_files": [
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "mpmath",
+    "version": "1.3.0",
+    "license_expression": null,
+    "license_field": "BSD",
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "negpy",
+    "version": "0.71.1",
+    "license_expression": "GPL-3.0",
+    "license_field": null,
+    "license_files": [
+      "LICENSE",
+      "NOTICE.md"
+    ]
+  },
+  {
+    "name": "negpy-core",
+    "version": "0.1.0",
+    "license_expression": "GPL-3.0",
+    "license_field": null,
+    "license_files": []
+  },
+  {
+    "name": "numpy",
+    "version": "2.4.4",
+    "license_expression": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+    "license_field": null,
+    "license_files": [
+      "LICENSE.txt",
+      "numpy/_core/include/numpy/libdivide/LICENSE.txt",
+      "numpy/_core/src/common/pythoncapi-compat/COPYING",
+      "numpy/_core/src/highway/LICENSE",
+      "numpy/_core/src/multiarray/dragon4_LICENSE.txt",
+      "numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+      "numpy/_core/src/umath/svml/LICENSE",
+      "numpy/fft/pocketfft/LICENSE.md",
+      "numpy/linalg/lapack_lite/LICENSE.txt",
+      "numpy/ma/LICENSE",
+      "numpy/random/LICENSE.md",
+      "numpy/random/src/distributions/LICENSE.md",
+      "numpy/random/src/mt19937/LICENSE.md",
+      "numpy/random/src/pcg64/LICENSE.md",
+      "numpy/random/src/philox/LICENSE.md",
+      "numpy/random/src/sfc64/LICENSE.md",
+      "numpy/random/src/splitmix64/LICENSE.md"
+    ]
+  },
+  {
+    "name": "onnxruntime",
+    "version": "1.23.2",
+    "license_expression": null,
+    "license_field": "MIT License",
+    "license_files": []
+  },
+  {
+    "name": "opencv-python-headless",
+    "version": "4.13.0.92",
+    "license_expression": null,
+    "license_field": "Apache 2.0",
+    "license_files": [
+      "LICENSE-3RD-PARTY.txt",
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "packaging",
+    "version": "26.2",
+    "license_expression": "Apache-2.0 OR BSD-2-Clause",
+    "license_field": null,
+    "license_files": [
+      "LICENSE",
+      "LICENSE.APACHE",
+      "LICENSE.BSD"
+    ]
+  },
+  {
+    "name": "piexif",
+    "version": "1.1.3",
+    "license_expression": null,
+    "license_field": "MIT",
+    "license_files": []
+  },
+  {
+    "name": "pillow",
+    "version": "12.2.0",
+    "license_expression": "MIT-CMU",
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "pluggy",
+    "version": "1.6.0",
+    "license_expression": null,
+    "license_field": "MIT",
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "protobuf",
+    "version": "7.36.2",
+    "license_expression": null,
+    "license_field": "3-Clause BSD License",
+    "license_files": []
+  },
+  {
+    "name": "pycparser",
+    "version": "3.0",
+    "license_expression": "BSD-3-Clause",
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "Pygments",
+    "version": "2.20.0",
+    "license_expression": "BSD-2-Clause",
+    "license_field": null,
+    "license_files": [
+      "AUTHORS",
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "pyinstaller",
+    "version": "6.20.0",
+    "license_expression": null,
+    "license_field": "GPLv2-or-later with a special exception which allows to use PyInstaller to build and distribute non-free programs (including commercial ones)",
+    "license_files": [
+      "COPYING.txt"
+    ]
+  },
+  {
+    "name": "pyinstaller-hooks-contrib",
+    "version": "2026.5",
+    "license_expression": null,
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "PyQt6",
+    "version": "6.11.0",
+    "license_expression": "GPL-3.0-only",
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "PyQt6-Charts",
+    "version": "6.11.0",
+    "license_expression": "GPL-3.0-only",
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "PyQt6-Charts-Qt6",
+    "version": "6.11.2",
+    "license_expression": null,
+    "license_field": "GPL v3",
+    "license_files": []
+  },
+  {
+    "name": "PyQt6-Qt6",
+    "version": "6.11.2",
+    "license_expression": null,
+    "license_field": "LGPL v3",
+    "license_files": []
+  },
+  {
+    "name": "PyQt6_sip",
+    "version": "13.11.1",
+    "license_expression": null,
+    "license_field": "BSD-2-Clause",
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "pyserial",
+    "version": "3.5",
+    "license_expression": null,
+    "license_field": "BSD",
+    "license_files": []
+  },
+  {
+    "name": "pytest",
+    "version": "9.0.2",
+    "license_expression": "MIT",
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "pytest-cov",
+    "version": "7.1.0",
+    "license_expression": "MIT",
+    "license_field": null,
+    "license_files": [
+      "AUTHORS.rst",
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "QtAwesome",
+    "version": "1.4.2",
+    "license_expression": null,
+    "license_field": "MIT",
+    "license_files": [
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "QtPy",
+    "version": "2.4.3",
+    "license_expression": null,
+    "license_field": "MIT",
+    "license_files": [
+      "AUTHORS.md",
+      "LICENSE.txt"
+    ]
+  },
+  {
+    "name": "rawpy",
+    "version": "0.27.0",
+    "license_expression": "MIT",
+    "license_field": null,
+    "license_files": [
+      "LICENSE",
+      "LICENSE.LibRaw"
+    ]
+  },
+  {
+    "name": "rendercanvas",
+    "version": "2.6.3",
+    "license_expression": null,
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "ruff",
+    "version": "0.14.10",
+    "license_expression": null,
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "setuptools",
+    "version": "82.0.1",
+    "license_expression": "MIT",
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "sympy",
+    "version": "1.14.0",
+    "license_expression": null,
+    "license_field": "BSD",
+    "license_files": [
+      "LICENSE",
+      "AUTHORS"
+    ]
+  },
+  {
+    "name": "tifffile",
+    "version": "2026.6.1",
+    "license_expression": null,
+    "license_field": "BSD-3-Clause",
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "ty",
+    "version": "0.0.37",
+    "license_expression": null,
+    "license_field": null,
+    "license_files": [
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "wgpu",
+    "version": "0.31.1",
+    "license_expression": null,
+    "license_field": "BSD 2-Clause License\n\nCopyright (c) 2019-2023, Almar Klein, Korijn van Golen\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.",
+    "license_files": [
+      "LICENSE"
+    ]
+  }
+]

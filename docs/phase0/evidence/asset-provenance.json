@@ -1,0 +1,124 @@
+{
+  "pins": {
+    "negpy": {
+      "url": "https://github.com/marcinz606/NegPy.git",
+      "commit": "95003af8f82a1f9e2fc284b3456f0b4cbff2e667"
+    },
+    "spektrafilm-ofx": {
+      "url": "https://github.com/chaert-s/spektrafilm-ofx.git",
+      "commit": "86476afc5b077de77e2278e3658d1ba9309892a1"
+    },
+    "spektrafilm": {
+      "url": "https://github.com/andreavolpato/spektrafilm.git",
+      "commit": "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc"
+    },
+    "compact-icc": {
+      "url": "https://github.com/saucecontrol/Compact-ICC-Profiles.git",
+      "commit": "bdd84663061bc4ae95ca70decff54f581e27f702"
+    },
+    "cool-colors": {
+      "url": "https://github.com/rohanpandula/cool-colors.git",
+      "commit": "74ffceb79e6e976858d9bffddfeefddba626378f"
+    }
+  },
+  "icc_profiles": [
+    {
+      "path": "icc/AdobeCompat-v4.icc",
+      "sha256": "1e35b53d118eba6835a7bac06137ea87cd5ad6eee97b20a88b29ab6356b00e43",
+      "copyright": "CC0",
+      "exact_cc0_matches": [
+        "profiles/AdobeCompat-v4.icc"
+      ]
+    },
+    {
+      "path": "icc/DisplayP3-v4.icc",
+      "sha256": "cb51de38e482ee974c0c76b9689e16aad04bad16e226fed2f30c842d15ff3a3d",
+      "copyright": "CC0",
+      "exact_cc0_matches": [
+        "profiles/DisplayP3-v4.icc"
+      ]
+    },
+    {
+      "path": "icc/GrayGamma2.2.icc",
+      "sha256": "ee2f821d16d12ec9e9f2958ac8865f40912d0ce1fb9625a31b594fab942b1caf",
+      "copyright": "Copyright Apple Inc., 2012",
+      "exact_cc0_matches": []
+    },
+    {
+      "path": "icc/ProPhoto-v4.icc",
+      "sha256": "090daf740c136b4a63bf979d64f034b4a65aa5abbb04a0917729222afe2bb5c2",
+      "copyright": "CC0",
+      "exact_cc0_matches": [
+        "profiles/ProPhoto-v4.icc"
+      ]
+    },
+    {
+      "path": "icc/Rec2020-v4.icc",
+      "sha256": "135ebd418b668c0ca56a8dea6d262c4deccae8166e0ca8264b7d7f35863ccb4b",
+      "copyright": "CC0",
+      "exact_cc0_matches": [
+        "profiles/Rec2020-v4.icc"
+      ]
+    },
+    {
+      "path": "icc/sRGB-v4.icc",
+      "sha256": "c56e1685d888f5edb92fe07f2750f387f8fe8e91b32ff8fb0b56bfbbb9458353",
+      "copyright": "CC0",
+      "exact_cc0_matches": [
+        "profiles/sRGB-v4.icc"
+      ]
+    }
+  ],
+  "pakon_source": {
+    "path": "tests/fixtures/RGBScan.icc",
+    "sha256": "e3dca74791572ebae9155f9c7738160e5dd290151aff5d40f5bedfdc5adb1279",
+    "copyright": "No copyright, public domain"
+  },
+  "print_luts": [
+    {
+      "path": "negpy/features/exposure/print_luts/frontier.npz",
+      "sha256": "bde3fcf411c2ec92ad2ca7d38db65c8eb4865426f261638890fed5efa412fd21",
+      "source": "Fujifilm Frontier 350/370 file output (A1 v7.6 tables)"
+    },
+    {
+      "path": "negpy/features/exposure/print_luts/fuji_ca_dpii.npz",
+      "sha256": "137a28aa54e11f3b3b5aad78846d1c2def2439b5888312a4dad3bb072708fc3d",
+      "source": "Fuji_Frontier-PD_CA-DPII_V3 printer profile"
+    },
+    {
+      "path": "negpy/features/exposure/print_luts/fuji_ca_hd.npz",
+      "sha256": "cafcf70d48f0dfa7bd3f52c5efe95494d9d62826dcef7518616ccde98e152f2e",
+      "source": "Fuji_Frontier-PD_CA-HD_V3a printer profile"
+    },
+    {
+      "path": "negpy/features/exposure/print_luts/kodak_2383.npz",
+      "sha256": "692c4a60d80ec41aa25d0e219a701b1a3e2b4304396870f6a364f6e84df358d8",
+      "source": "Kodak H-1-2383 spectral dye density, Kinoton 75P xenon"
+    },
+    {
+      "path": "negpy/features/exposure/print_luts/kodak_2393.npz",
+      "sha256": "406c9537af1f79e5350719a94d8cc0412ae2a06b1d6d8609b28bf45ebfa26937",
+      "source": "Kodak H-1-2393t spectral dye density (spektrafilm trace), Kinoton 75P xenon"
+    },
+    {
+      "path": "negpy/features/exposure/print_luts/kodak_e4021.npz",
+      "sha256": "be65ad31adb55b344a925b0e721dc2a004d07e06dab65249172427c207a414e7",
+      "source": "Kodak E-4021 spectral dye density (spektrafilm trace), D50"
+    },
+    {
+      "path": "negpy/features/exposure/print_luts/kodak_e4070.npz",
+      "sha256": "22a5802bae3e8c92b697142d30bb2de2630b6cc803b3ed45e3cad832a66fe885",
+      "source": "Kodak E-4070 spectral dye density, D50"
+    },
+    {
+      "path": "negpy/features/exposure/print_luts/nikon_scan.npz",
+      "sha256": "88bc0a2e1c2d9bed58b883421f94e16ebfca08e7d2691007f195e80e5ccfa51f",
+      "source": "Nikon Scan 4 color management, LS-5000 color negative (CML4 tables)"
+    },
+    {
+      "path": "negpy/features/exposure/print_luts/pakon.npz",
+      "sha256": "fa67fb2725fc77f99ff14841b220df3590a4319686210e6b7dd71bf6cf2b24ea",
+      "source": "Pakon spac unblended toe g22"
+    }
+  ]
+}

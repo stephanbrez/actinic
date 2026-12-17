@@ -1,0 +1,22 @@
+{
+  "negpy": {
+    "url": "https://github.com/marcinz606/NegPy.git",
+    "commit": "95003af8f82a1f9e2fc284b3456f0b4cbff2e667"
+  },
+  "spektrafilm-ofx": {
+    "url": "https://github.com/chaert-s/spektrafilm-ofx.git",
+    "commit": "86476afc5b077de77e2278e3658d1ba9309892a1"
+  },
+  "spektrafilm": {
+    "url": "https://github.com/andreavolpato/spektrafilm.git",
+    "commit": "3bb2c2d2801ff68b92019cf1dbcbb133d60832bc"
+  },
+  "compact-icc": {
+    "url": "https://github.com/saucecontrol/Compact-ICC-Profiles.git",
+    "commit": "bdd84663061bc4ae95ca70decff54f581e27f702"
+  },
+  "cool-colors": {
+    "url": "https://github.com/rohanpandula/cool-colors.git",
+    "commit": "74ffceb79e6e976858d9bffddfeefddba626378f"
+  }
+}
