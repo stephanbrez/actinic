@@ -1,0 +1,8 @@
+Original NegPy upstream subset, Linux x86_64, Python 3.13.5, CPU; QT_QPA_PLATFORM=offscreen.
+Command is recorded in ../README.md.
+120 passed, 6 skipped, 22 subtests passed in 2.04s
+SKIPPED [4] tests/test_print_luts.py:152: CIE tables not cached
+SKIPPED [1] tests/test_print_luts.py:166: Frontier 350/370 tables not present
+SKIPPED [1] tests/test_print_luts.py:198: Nikon Scan CML4 tables not present
+Skips are unresolved prerequisites, not successful comparisons.
+Harness negative control: +0.01 to one gray_neutral_linear channel was rejected with a nonzero exit; committed fixtures untouched.

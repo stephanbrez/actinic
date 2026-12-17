@@ -1,0 +1,501 @@
+{
+  "negpy_commit": "95003af8f82a1f9e2fc284b3456f0b4cbff2e667",
+  "numpy": "2.4.4",
+  "process": {
+    "process_mode": "Color Negative",
+    "source_color": null,
+    "linear_raw": false,
+    "positive_source": false,
+    "source_encoding": "auto",
+    "slide_bw": false,
+    "demosaic_preview": "Auto",
+    "demosaic_export": "Auto",
+    "highlight_reconstruction": 0,
+    "analysis_buffer": 0.05,
+    "analysis_rect": null,
+    "meter_rect": null,
+    "meter_key": "",
+    "film_base": null,
+    "manual_dmin": null,
+    "manual_dmax": null,
+    "manual_dmin_at": null,
+    "manual_dmax_at": null,
+    "luma_range_clip": 0.0,
+    "color_range_clip": 1.0,
+    "use_luma_average": false,
+    "use_color_average": false,
+    "locked_floors": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "locked_ceils": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "local_floors": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "local_ceils": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "use_cast_average": false,
+    "locked_neutral_axis": null,
+    "white_point_offset": 0.0,
+    "black_point_offset": 0.0,
+    "white_point_trim_red": 0.0,
+    "white_point_trim_green": 0.0,
+    "white_point_trim_blue": 0.0,
+    "black_point_trim_red": 0.0,
+    "black_point_trim_green": 0.0,
+    "black_point_trim_blue": 0.0,
+    "crosstalk_strength": 0.0,
+    "crosstalk_matrix": null,
+    "crosstalk_profile": "Generic C41",
+    "crosstalk_process": "Color Negative",
+    "fade_ratio_r": 1.0,
+    "fade_density_shift": 0.0,
+    "fade_ratio_g": 1.0,
+    "fade_ratio_b": 1.0,
+    "fade_white_anchor": false,
+    "fade_white_r": 0.0,
+    "fade_white_g": 0.0,
+    "fade_white_b": 0.0,
+    "fade_white_space": "",
+    "fade_crossover": 0.0,
+    "fade_crossover_table": null,
+    "fade_crossover_space": "",
+    "fade_auto_red": false,
+    "fade_red_trim": 1.0,
+    "fade_neutrals_mix": 0.0,
+    "sensor_matrix": null,
+    "sensor_profile": "None",
+    "sensor_unmix": "two_scale",
+    "hue_trim": 0.0,
+    "lock_bounds": false,
+    "roll_name": null,
+    "baseline_source": ""
+  },
+  "exposure": {
+    "neutral": {
+      "density": 1.0,
+      "grade": 115.0,
+      "grade_trim_red": 0.0,
+      "grade_trim_green": 0.0,
+      "grade_trim_blue": 0.0,
+      "wb_cyan": 0.0,
+      "wb_magenta": 0.0,
+      "wb_yellow": 0.0,
+      "shadow_cyan": 0.0,
+      "shadow_magenta": 0.0,
+      "shadow_yellow": 0.0,
+      "highlight_cyan": 0.0,
+      "highlight_magenta": 0.0,
+      "highlight_yellow": 0.0,
+      "shadow_density": 0.0,
+      "highlight_density": 0.0,
+      "hold_black": false,
+      "contrast_mask_strength": 0.0,
+      "diffusion": 0.0,
+      "shadow_grade": 0.0,
+      "highlight_grade": 0.0,
+      "shadow_grade_trim_red": 0.0,
+      "shadow_grade_trim_green": 0.0,
+      "shadow_grade_trim_blue": 0.0,
+      "highlight_grade_trim_red": 0.0,
+      "highlight_grade_trim_green": 0.0,
+      "highlight_grade_trim_blue": 0.0,
+      "toe": 0.0,
+      "shoulder": 0.0,
+      "toe_trim_red": 0.0,
+      "toe_trim_green": 0.0,
+      "toe_trim_blue": 0.0,
+      "shoulder_trim_red": 0.0,
+      "shoulder_trim_green": 0.0,
+      "shoulder_trim_blue": 0.0,
+      "paper_dmin": false,
+      "paper_black": false,
+      "midtone_gamma": 0.0,
+      "midtone_gamma_trim_red": 0.0,
+      "midtone_gamma_trim_green": 0.0,
+      "midtone_gamma_trim_blue": 0.0,
+      "preflash": 0.0,
+      "cast_removal_strength": 0.5,
+      "auto_exposure": true,
+      "auto_normalize_contrast": true,
+      "render_intent": "print",
+      "paper_profile": "neutral",
+      "dye_separation": 1.0,
+      "dye_separation_trim_red": 0.0,
+      "dye_separation_trim_green": 0.0,
+      "dye_separation_trim_blue": 0.0,
+      "separation_damping": 0.0,
+      "bw_filter": "none"
+    },
+    "ilford_fb_classic": {
+      "density": 1.0,
+      "grade": 115.0,
+      "grade_trim_red": 0.0,
+      "grade_trim_green": 0.0,
+      "grade_trim_blue": 0.0,
+      "wb_cyan": 0.0,
+      "wb_magenta": 0.0,
+      "wb_yellow": 0.0,
+      "shadow_cyan": 0.0,
+      "shadow_magenta": 0.0,
+      "shadow_yellow": 0.0,
+      "highlight_cyan": 0.0,
+      "highlight_magenta": 0.0,
+      "highlight_yellow": 0.0,
+      "shadow_density": 0.0,
+      "highlight_density": 0.0,
+      "hold_black": false,
+      "contrast_mask_strength": 0.0,
+      "diffusion": 0.0,
+      "shadow_grade": 0.0,
+      "highlight_grade": 0.0,
+      "shadow_grade_trim_red": 0.0,
+      "shadow_grade_trim_green": 0.0,
+      "shadow_grade_trim_blue": 0.0,
+      "highlight_grade_trim_red": 0.0,
+      "highlight_grade_trim_green": 0.0,
+      "highlight_grade_trim_blue": 0.0,
+      "toe": 0.0,
+      "shoulder": 0.0,
+      "toe_trim_red": 0.0,
+      "toe_trim_green": 0.0,
+      "toe_trim_blue": 0.0,
+      "shoulder_trim_red": 0.0,
+      "shoulder_trim_green": 0.0,
+      "shoulder_trim_blue": 0.0,
+      "paper_dmin": false,
+      "paper_black": false,
+      "midtone_gamma": 0.0,
+      "midtone_gamma_trim_red": 0.0,
+      "midtone_gamma_trim_green": 0.0,
+      "midtone_gamma_trim_blue": 0.0,
+      "preflash": 0.0,
+      "cast_removal_strength": 0.5,
+      "auto_exposure": true,
+      "auto_normalize_contrast": true,
+      "render_intent": "print",
+      "paper_profile": "ilford_fb_classic",
+      "dye_separation": 1.0,
+      "dye_separation_trim_red": 0.0,
+      "dye_separation_trim_green": 0.0,
+      "dye_separation_trim_blue": 0.0,
+      "separation_damping": 0.0,
+      "bw_filter": "none"
+    },
+    "kodak_endura": {
+      "density": 1.0,
+      "grade": 115.0,
+      "grade_trim_red": 0.0,
+      "grade_trim_green": 0.0,
+      "grade_trim_blue": 0.0,
+      "wb_cyan": 0.0,
+      "wb_magenta": 0.0,
+      "wb_yellow": 0.0,
+      "shadow_cyan": 0.0,
+      "shadow_magenta": 0.0,
+      "shadow_yellow": 0.0,
+      "highlight_cyan": 0.0,
+      "highlight_magenta": 0.0,
+      "highlight_yellow": 0.0,
+      "shadow_density": 0.0,
+      "highlight_density": 0.0,
+      "hold_black": false,
+      "contrast_mask_strength": 0.0,
+      "diffusion": 0.0,
+      "shadow_grade": 0.0,
+      "highlight_grade": 0.0,
+      "shadow_grade_trim_red": 0.0,
+      "shadow_grade_trim_green": 0.0,
+      "shadow_grade_trim_blue": 0.0,
+      "highlight_grade_trim_red": 0.0,
+      "highlight_grade_trim_green": 0.0,
+      "highlight_grade_trim_blue": 0.0,
+      "toe": 0.0,
+      "shoulder": 0.0,
+      "toe_trim_red": 0.0,
+      "toe_trim_green": 0.0,
+      "toe_trim_blue": 0.0,
+      "shoulder_trim_red": 0.0,
+      "shoulder_trim_green": 0.0,
+      "shoulder_trim_blue": 0.0,
+      "paper_dmin": false,
+      "paper_black": false,
+      "midtone_gamma": 0.0,
+      "midtone_gamma_trim_red": 0.0,
+      "midtone_gamma_trim_green": 0.0,
+      "midtone_gamma_trim_blue": 0.0,
+      "preflash": 0.0,
+      "cast_removal_strength": 0.5,
+      "auto_exposure": true,
+      "auto_normalize_contrast": true,
+      "render_intent": "print",
+      "paper_profile": "kodak_endura",
+      "dye_separation": 1.0,
+      "dye_separation_trim_red": 0.0,
+      "dye_separation_trim_green": 0.0,
+      "dye_separation_trim_blue": 0.0,
+      "separation_damping": 0.0,
+      "bw_filter": "none"
+    }
+  },
+  "analysis_measurements": {
+    "gray": {
+      "scan_clip_fractions": "(0.0, 0.0, 0.0)",
+      "log_bounds": "<negpy.features.exposure.normalization.LogNegativeBounds object at 0x7f028b133610>",
+      "log_bounds_base": "<negpy.features.exposure.normalization.LogNegativeBounds object at 0x7f028b133610>",
+      "norm_density_range": "2.7142857760190964",
+      "neutral_axis_refs": "((-1.5, -1.5, -1.5), (-0.6190475821495056, -0.6190475821495056, -0.6190475821495056), (-2.309523820877075, -2.309523820877075, -2.309523820877075), 0.7310924369747899)",
+      "metered_anchor": "0.45045613873004914",
+      "textural_range": "1.8571429252624512"
+    },
+    "chromatic": {
+      "scan_clip_fractions": "(0.0, 0.0, 0.0)",
+      "log_bounds": "<negpy.features.exposure.normalization.LogNegativeBounds object at 0x7f028a789480>",
+      "log_bounds_base": "<negpy.features.exposure.normalization.LogNegativeBounds object at 0x7f028a789480>",
+      "norm_density_range": "2.7142857643872498",
+      "neutral_axis_refs": "((-1.6420096158981323, -1.8080005645751953, -2.052914619445801), (-0.7372477650642395, -0.9032387137413025, -1.1481527090072632), (-2.4753429889678955, -2.641334056854248, -2.8862481117248535), 0.531135442001849)",
+      "metered_anchor": "0.4523945972621441",
+      "textural_range": "1.857142686843872"
+    },
+    "edge": {
+      "scan_clip_fractions": "(0.0, 0.0, 0.0)",
+      "log_bounds": "<negpy.features.exposure.normalization.LogNegativeBounds object at 0x7f028a74fe30>",
+      "log_bounds_base": "<negpy.features.exposure.normalization.LogNegativeBounds object at 0x7f028a74fe30>",
+      "norm_density_range": "2.7142857643872498",
+      "neutral_axis_refs": "((-1.6420096158981323, -1.8080005645751953, -2.052914619445801), (-0.7372477650642395, -0.9032387137413025, -1.1481527090072632), (-2.4753429889678955, -2.641334056854248, -2.8862481117248535), 0.531135442001849)",
+      "metered_anchor": "0.4523945972621441",
+      "textural_range": "1.857142686843872"
+    }
+  },
+  "encoding": "linear and Adobe RGB working OETF (563/256), no ICC/export transform",
+  "atol": 1e-06,
+  "rtol": 1e-06,
+  "arrays": {
+    "gray_input": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+    },
+    "gray_normalized": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "245a30b974137d21cd2da729d9ca96444511ea52facf8812cca0bc879728db63"
+    },
+    "gray_neutral_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "24d05770b3fb46f22b18fa929a4c65c9d7b6602f0eb15ebcf29f7ca552315475"
+    },
+    "gray_neutral_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "269033ff5a4b57d1e05b08ec5c18668ccb29e0a03706187c38915b765aee3342"
+    },
+    "gray_ilford_fb_classic_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "24d05770b3fb46f22b18fa929a4c65c9d7b6602f0eb15ebcf29f7ca552315475"
+    },
+    "gray_ilford_fb_classic_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "269033ff5a4b57d1e05b08ec5c18668ccb29e0a03706187c38915b765aee3342"
+    },
+    "gray_kodak_endura_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "851a459307495f666850181d26727a91e4ef7c39ef037aaefba29fe20b3fc6fa"
+    },
+    "gray_kodak_endura_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "20f2ba7abef5d1a3f7ce7fa9ad9f801937c4358addd7ddc78e16a99212a7d32d"
+    },
+    "chromatic_input": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "e966763dbd47e4cf1d311c566bf44686bfb9a730bc42cfbe50e49948b4452131"
+    },
+    "chromatic_normalized": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "585f0d42fa9ea7b6621129a2350326169dfb6b13739c418754ec2f3ca1d5a2aa"
+    },
+    "chromatic_neutral_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "34ac9c748eb4529c5c8a741bdc74ab8a7482f38bf7c3e08d5b67270e7a5abf01"
+    },
+    "chromatic_neutral_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "60d7d9e835902a0154dab7f10bed9af25c06fbcb5e4748cc9930f28bed15a80b"
+    },
+    "chromatic_ilford_fb_classic_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "34ac9c748eb4529c5c8a741bdc74ab8a7482f38bf7c3e08d5b67270e7a5abf01"
+    },
+    "chromatic_ilford_fb_classic_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "60d7d9e835902a0154dab7f10bed9af25c06fbcb5e4748cc9930f28bed15a80b"
+    },
+    "chromatic_kodak_endura_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "b9f16017df4e7be8606863a5ade1757ff74da893758783c65eef56313c8c8c1f"
+    },
+    "chromatic_kodak_endura_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "be6d657ed8ab3a7af416d4ac5a9409cd061894d05bbd917b51c24d44ecc94619"
+    },
+    "edge_input": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "31fee8d3e9596946b1a7bb6a55dfe7e55c53240a4a47561eaf1e0b231b912d93"
+    },
+    "edge_normalized": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "077419e6d2d68464693d0fea6b74fb5c0f05a790c3d4e31a1d85518e07028894"
+    },
+    "edge_neutral_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "67ec926faf5989645d1559ad5d3849238d197e0f75138b43039472365ae1d2c3"
+    },
+    "edge_neutral_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "150d8d522895c730f01644e94cb634e9d20b9e801982f8e09d8d8a444bcd60fc"
+    },
+    "edge_ilford_fb_classic_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "67ec926faf5989645d1559ad5d3849238d197e0f75138b43039472365ae1d2c3"
+    },
+    "edge_ilford_fb_classic_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "150d8d522895c730f01644e94cb634e9d20b9e801982f8e09d8d8a444bcd60fc"
+    },
+    "edge_kodak_endura_linear": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "07c7627d43cf5b0e17ecb4e220c5b56a5b294bef88a7ac79bbac32b4c12fd237"
+    },
+    "edge_kodak_endura_encoded": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "2a3f19643e72bb9ea2197059fd003f175de15e2c212bc97a737c622183143e85"
+    }
+  }
+}

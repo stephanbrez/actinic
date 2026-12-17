@@ -1,0 +1,22 @@
+{
+  "negpy": {
+    "url": "https://github.com/marcinz606/NegPy.git",
+    "commit": "95003af8f82a1f9e2fc284b3456f0b4cbff2e667"
+  },
+  "filmeon": {
+    "url": "https://github.com/helios1138/filmeon.git",
+    "commit": "d10d646899601f58ce92b9dbb21d82e3f744d461"
+  },
+  "openfx": {
+    "url": "https://github.com/AcademySoftwareFoundation/openfx.git",
+    "commit": "c3471dfbc4a7bf4875076960499330321f9cf09f"
+  },
+  "openemulsion": {
+    "url": "https://github.com/technomancer702/openemulsion.git",
+    "commit": "339c6bb006281d51f06ee4e9d204368b3b2c14c7"
+  },
+  "kaliscope": {
+    "url": "https://github.com/fwachsmuth/kaliscope.git",
+    "commit": "ab8c9725adbb679a8d9a81aaa7c3758db42073fd"
+  }
+}
