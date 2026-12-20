@@ -183,3 +183,11 @@ ipython_config.py
 
 # Phase 1 local-only evidence (screenshots, logs, frames, validator reports with host data)
 /docs/phase1/evidence/
+
+# Local AI agent tooling
+/.agents/
+/.claude/
+/.codex/
+/.omp/
+/.mcp.json
+/AGENTS.md
