@@ -1,0 +1,239 @@
+# =============================================================================
+# SYNTHETIC results file — ingestion dry-run input ONLY (VAL-DOC-003).
+#
+# Every value below is fabricated for testing tools/phase1/ingest_results.py.
+# This is NOT user results and NOT a real run: it deliberately contains
+#   1. a mismatched build id          (VAL-HOST-003),
+#   2. a missing timestamp field      (VAL-IMPORT-002),
+#   3. a missing evidence file        (VAL-IMPORT-003),
+# and the ingestion run must flag all three (exit 1). It lives outside
+# docs/phase1/evidence/manual/ on purpose so it can never be mistaken for
+# the real results file. It is committed so the dry-run stays reproducible:
+#
+#   BID=$(uv run tools/phase1/manual_helper.py build-id)
+#   sed "s/PASTE_BUILD_ID/$BID/g" \
+#     tools/phase1/ingest_selftest/synthetic-results.yaml \
+#     > tools/phase1/ingest_selftest/synthetic-filled.yaml
+#   uv run tools/phase1/ingest_results.py \
+#     tools/phase1/ingest_selftest/synthetic-filled.yaml \
+#     --json docs/phase1/evidence/manual/ingest-dryrun.json
+#
+# Frame paths point at committed harness frames so the dry-run also shows
+# real ORACLE-001 checks executing.
+# =============================================================================
+
+run:
+  build_id: PASTE_BUILD_ID
+  resolve_build: 21.2.2.0009
+  started: '2026-12-19T12:00:00Z'
+  finished: '2026-12-19T13:00:00Z'
+  operator: synthetic
+
+assertions:
+  - id: VAL-HOST-002
+    status: not_applicable
+    timestamp: '2026-12-19T12:01:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic: AddEffect accepted by harness, fallback not used'
+    evidence: []
+    frames: []
+
+  # DEFECT 1: build id does not match the installed .ofx.
+  - id: VAL-HOST-003
+    status: pass
+    timestamp: '2026-12-19T12:05:00Z'
+    build_id: actinic-p1-deadbeef+deadbeef
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames:
+      - base: ../../../docs/phase1/evidence/host-harness-20261219T020008Z/frames/base-0.tif
+        ref: ../../../docs/phase1/evidence/host-harness-20261219T020008Z/frames/plugin-0.tif
+
+  - id: VAL-HOST-004
+    status: pass
+    timestamp: '2026-12-19T12:07:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-HOST-005
+    status: pass
+    timestamp: '2026-12-19T12:08:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-IMPORT-001
+    status: pass
+    timestamp: '2026-12-19T12:10:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  # DEFECT 2: the timestamp field is missing entirely.
+  - id: VAL-IMPORT-002
+    status: pass
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames:
+      - base: ../../../docs/phase1/evidence/host-harness-20261219T020008Z/frames/base-0.tif
+        ref: synthetic-transformed.tif
+        calibration: ../../../fixtures/phase1/calibration-valid.json
+
+  # DEFECT 3: the listed evidence file does not exist.
+  - id: VAL-IMPORT-003
+    status: pass
+    timestamp: '2026-12-19T12:15:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - screenshots/does-not-exist-synthetic.png
+    frames: []
+
+  - id: VAL-PERSIST-001
+    status: pass
+    timestamp: '2026-12-19T12:20:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-PERSIST-002
+    status: pass
+    timestamp: '2026-12-19T12:25:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-PERSIST-003
+    status: pass
+    timestamp: '2026-12-19T12:30:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-PERSIST-004
+    status: pass
+    timestamp: '2026-12-19T12:35:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-PERSIST-005
+    status: pass
+    timestamp: '2026-12-19T12:40:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-PERSIST-006
+    status: pass
+    timestamp: '2026-12-19T12:45:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-PERSIST-007
+    status: pass
+    timestamp: '2026-12-19T12:50:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-ANALYZE-001
+    status: pass
+    timestamp: '2026-12-19T12:55:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    presses:
+      - { still: A, when: 'session 1', outcome: 'ok 81920 pixels' }
+      - { still: C, when: 'session 1', outcome: 'ok 81920 pixels' }
+      - { still: E, when: 'session 1 baseline', outcome: 'ok' }
+      - { still: E, when: 'session 1 crop', outcome: 'ok bounds cropped' }
+      - { still: A, when: 'after restart', outcome: 'ok' }
+
+  - id: VAL-ANALYZE-002
+    status: pass
+    timestamp: '2026-12-19T12:56:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic values'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    stats:
+      min: [0.10, 0.10, 0.10]
+      max: [0.75, 0.75, 0.75]
+      mean: [0.42, 0.42, 0.42]
+      pixels: 81920
+      non_finite: 0
+
+  - id: VAL-ANALYZE-003
+    status: pass
+    timestamp: '2026-12-19T12:57:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+
+  - id: VAL-ANALYZE-004
+    status: pass
+    timestamp: '2026-12-19T12:58:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    scenarios:
+      - { scenario: 'crop/zoom 2.0', observed: 'synthetic' }
+      - { scenario: 'flip', observed: 'synthetic' }
+      - { scenario: 'upstream offset', observed: 'synthetic' }
+      - { scenario: 'data levels Video', observed: 'synthetic' }
+      - { scenario: 'color managed', observed: 'synthetic' }
+
+  - id: VAL-RENDER-001
+    status: pass
+    timestamp: '2026-12-19T12:59:00Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-RENDER-002
+    status: pass
+    timestamp: '2026-12-19T12:59:30Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
+    frames: []
+
+  - id: VAL-RENDER-003
+    status: pass
+    timestamp: '2026-12-19T12:59:45Z'
+    build_id: PASTE_BUILD_ID
+    notes: 'synthetic'
+    evidence:
+      - ../../../docs/phase1/evidence/reproduce-20261219T020007Z.txt
