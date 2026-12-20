@@ -261,6 +261,8 @@ Build a minimal pass-through CPU effect using the OpenFX SDK/support library. Ve
 
 Prototype explicit full-image analysis: determine whether the host permits fetching the complete upstream image in an appropriate action/context, what region of definition and render scale are available, and whether the image contains the intended pre-crop sensor values. Handle tiled renders, proxy/resolution changes and concurrent render calls. Analysis must not mutate persistent parameters from unsafe render callbacks; use host-supported analysis/instance-change mechanisms. Do not depend on a custom viewer overlay until host support is demonstrated.
 
+**Execution status (December 20, 2026):** The minimal CPU-only OpenFX plugin ("Actinic Develop Spike") is built, unit-tested, installed and validated on Linux x86_64 with Resolve Studio 21.2.2 build 9 (Phase 0 recorded 21.2.0 build 6). All three exit-gate items — calibration file import, persistent snapshot, and reliable full-image analysis access — are verified with evidence-backed verdicts; no fallback was required. Host behaviour is characterized: no host file browser (typed paths, incl. spaces/unicode), Photo page supported, shared nodes auto-lock on save and silently ignore Import while locked, fetched analysis pixels are post-sizing/post-upstream, and no sub-window renders were observed. See [Phase 1 findings](docs/phase1/README.md).
+
 **Exit gate:** verified file import, persistent snapshot, and reliable analysis access (or a documented fallback). If full-image access fails, retain external single-image analysis and manual calibration; if import fails, investigate alternate path entry, LUTs/generated DCTLs or supported scripting. Do not spend heavily on a full port until these constraints are known.
 
 ### Phase 2 — Core negative conversion OFX
@@ -416,10 +418,10 @@ NegPy was identified in earlier research as GPL-3.0; verify the pinned revision'
 - [ ] Pin NegPy and Filmeon revisions; inventory analysis/rendering entry points, assets and licenses. Complete §15 audit matrix, including native Rust core reuse, Digital mode, toe/shoulder, both mixing domains and optical glare.
 - [ ] Review NegPy contribution guidance and issues; draft a maintainer-facing proposal for reusable engine interfaces and calibration interoperability. Record status; no outreach has yet occurred.
 - [ ] Verify competing plugins do not already satisfy the product goals.
-- [ ] Confirm target Resolve version/edition, Photo page, OS and hardware.
-- [ ] Build the minimal pass-through OFX and test installation.
-- [ ] Test manual calibration file selection/import and project persistence.
-- [ ] Test reliable full-image access and an explicit single-image analysis action.
+- [x] Confirm target Resolve version/edition, Photo page, OS and hardware. (Phase 1: Resolve Studio 21.2.2 build 9, Linux x86_64; Photo page works — see docs/phase1/README.md.)
+- [x] Build the minimal pass-through OFX and test installation. (Phase 1: `ofx/`, install/uninstall script, harness — see docs/phase1/README.md.)
+- [x] Test manual calibration file selection/import and project persistence. (Phase 1: import and persistence verified — see docs/phase1/README.md.)
+- [x] Test reliable full-image access and an explicit single-image analysis action. (Phase 1: analysis access verified — see docs/phase1/README.md.)
 - [ ] Create reproducible NegPy reference fixtures and compare intermediate outputs.
 - [ ] Define JSON schema and a proposed density transport contract from actual code.
 - [ ] Document blockers and select the fallback workflow if any gate fails.

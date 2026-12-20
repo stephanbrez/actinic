@@ -175,3 +175,11 @@ ipython_config.py
 
 # Local native probe artifacts
 /tools/phase0/native/target/
+
+# Actinic build trees
+/ofx/build/
+/ofx/build-tsan/
+/Testing/
+
+# Phase 1 local-only evidence (screenshots, logs, frames, validator reports with host data)
+/docs/phase1/evidence/
