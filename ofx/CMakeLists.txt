@@ -43,6 +43,26 @@ message(STATUS "Actinic build id: ${ACTINIC_BUILD_ID}")
 
 find_package(Threads REQUIRED)
 
+# --- Rust FFI staticlib over the pinned negpy_core (VAL-FFI-001..003).
+# Plain cargo invocation (no Corrosion). The git dependency is fetched from
+# GitHub on the first build (network needed once, then cached by cargo) and
+# pinned by the committed Cargo.lock (--locked). The cargo target dir lives
+# inside the CMake build dir, never in the source tree.
+find_program(CARGO_EXECUTABLE cargo REQUIRED)
+set(NEGPY_FFI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/negpy_ffi)
+set(NEGPY_FFI_LIB ${CMAKE_CURRENT_BINARY_DIR}/cargo-target/release/libnegpy_ffi.a)
+add_custom_target(negpy_ffi_build
+  COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CMAKE_CURRENT_BINARY_DIR}/cargo-target
+          ${CARGO_EXECUTABLE} build --locked --release
+  WORKING_DIRECTORY ${NEGPY_FFI_DIR}
+  BYPRODUCTS ${NEGPY_FFI_LIB}
+  VERBATIM
+  COMMENT "cargo build --locked --release (negpy_ffi staticlib)")
+add_library(negpy_ffi STATIC IMPORTED GLOBAL)
+set_target_properties(negpy_ffi PROPERTIES
+  IMPORTED_LOCATION ${NEGPY_FFI_LIB}
+  INTERFACE_INCLUDE_DIRECTORIES ${NEGPY_FFI_DIR}/include)
+
 # --- Pure core: no OFX headers, no host dependencies.
 add_library(actinic_core STATIC
   src/json.cpp
@@ -56,7 +76,9 @@ target_include_directories(actinic_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/src
   ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_compile_options(actinic_core PRIVATE -Wall -Wextra ${ACTINIC_SAN_FLAGS})
-target_link_libraries(actinic_core PUBLIC Threads::Threads ${ACTINIC_SAN_FLAGS})
+target_link_libraries(actinic_core PUBLIC Threads::Threads ${ACTINIC_SAN_FLAGS}
+  negpy_ffi ${CMAKE_DL_LIBS} m)
+add_dependencies(actinic_core negpy_ffi_build)
 
 # --- OpenFX Support Library, compiled in (BSD-3), warnings off for SDK code.
 add_library(ofx_support STATIC
@@ -96,4 +118,17 @@ if(ACTINIC_BUILD_TESTS)
     set_tests_properties(test_${t} PROPERTIES
       ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase1")
   endforeach()
+
+  # VAL-FFI-002/003: negpy_ffi C ABI from C++ (bad inputs + concurrency).
+  add_executable(test_negpy_ffi tests/test_negpy_ffi.cpp)
+  target_link_libraries(test_negpy_ffi PRIVATE actinic_core actinic_test_util
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_negpy_ffi COMMAND test_negpy_ffi)
+  # Mixed-mode TSan limitation: the Rust staticlib is uninstrumented (-Zsanitizer
+  # needs nightly; only stable 1.99 is installed), so TSan cannot see the atomics
+  # inside rayon/crossbeam and flags their allocator effects as races. Suppressed
+  # frames: rayon/crossbeam internals only; negpy_core and C++ frames still
+  # report. See tests/tsan-negpy-ffi.supp.
+  set_tests_properties(test_negpy_ffi PROPERTIES
+    ENVIRONMENT "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
 endif()

@@ -1,0 +1,3 @@
+# The staticlib is linked into a shared object (the .ofx bundle): build PIC.
+[build]
+rustflags = ["-C", "relocation-model=pic"]

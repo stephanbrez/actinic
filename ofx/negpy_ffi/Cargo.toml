@@ -1,0 +1,16 @@
+[package]
+name = "negpy_ffi"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+description = "C-ABI staticlib over the pinned negpy_core kernels (Actinic Phase 2)"
+
+[lib]
+name = "negpy_ffi"
+crate-type = ["staticlib"]
+
+[dependencies]
+# Pinned upstream kernel crate; the `python` feature (pyo3/numpy) stays off.
+negpy_core = { git = "https://github.com/marcinz606/NegPy.git", rev = "95003af8f82a1f9e2fc284b3456f0b4cbff2e667", default-features = false }
+rayon = "1.12"

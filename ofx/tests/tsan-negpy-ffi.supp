@@ -1,0 +1,13 @@
+# ThreadSanitizer suppressions for test_negpy_ffi (VAL-FFI-003).
+#
+# Mixed-mode limitation: the Rust staticlib (libnegpy_ffi.a) is not
+# TSan-instrumented — `-Zsanitizer` requires a nightly rustc and this project
+# pins stable 1.99 — so TSan cannot see the atomics inside Rust's own
+# libraries and flags their allocator side effects as races. All frames
+# matched below are inside rayon's work queue and registry
+# (crossbeam-deque / crossbeam-epoch / rayon_core), which synchronize
+# internally with atomics. Races whose stacks contain negpy_core or any
+# C++ frame are NOT suppressed and still fail the test.
+race:crossbeam_deque
+race:crossbeam_epoch
+race:rayon_core
