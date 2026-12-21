@@ -42,6 +42,7 @@ configure_file(src/build_id.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/build_id.
 message(STATUS "Actinic build id: ${ACTINIC_BUILD_ID}")
 
 find_package(Threads REQUIRED)
+find_package(ZLIB REQUIRED) # npz (zip) reader for the differential runner/tests
 
 # --- Rust FFI staticlib over the pinned negpy_core (VAL-FFI-001..003).
 # Plain cargo invocation (no Corrosion). The git dependency is fetched from
@@ -70,6 +71,8 @@ add_library(actinic_core STATIC
   src/transform.cpp
   src/stats.cpp
   src/render_core.cpp
+  src/normalize.cpp
+  src/crosstalk_profiles.cpp
   src/log.cpp
   src/sha256.cpp)
 target_include_directories(actinic_core PUBLIC
@@ -79,6 +82,13 @@ target_compile_options(actinic_core PRIVATE -Wall -Wextra ${ACTINIC_SAN_FLAGS})
 target_link_libraries(actinic_core PUBLIC Threads::Threads ${ACTINIC_SAN_FLAGS}
   negpy_ffi ${CMAKE_DL_LIBS} m)
 add_dependencies(actinic_core negpy_ffi_build)
+
+# --- VAL-PORT-001/003/004/005: differential runner over the stored NegPy
+# goldens (fixtures/phase2). Committed tool; the ctest below runs it.
+add_executable(actinic_port_diff tools/port_diff.cpp tests/npz.cpp)
+target_include_directories(actinic_port_diff PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+target_link_libraries(actinic_port_diff PRIVATE actinic_core ZLIB::ZLIB
+  ${ACTINIC_SAN_FLAGS})
 
 # --- OpenFX Support Library, compiled in (BSD-3), warnings off for SDK code.
 add_library(ofx_support STATIC
@@ -118,6 +128,36 @@ if(ACTINIC_BUILD_TESTS)
     set_tests_properties(test_${t} PROPERTIES
       ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase1")
   endforeach()
+
+  # VAL-PORT-003/004/005/006: port unit tests (bounds, matrix, edge values,
+  # affine fit). Reads the phase 2 goldens for the edge-value table.
+  add_executable(test_normalize tests/test_normalize.cpp tests/npz.cpp)
+  target_link_libraries(test_normalize PRIVATE actinic_core actinic_test_util
+    ZLIB::ZLIB ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_normalize COMMAND test_normalize)
+  set_tests_properties(test_normalize PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2;TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  # VAL-PORT-007: window/tile invariance, determinism, render-scale invariance.
+  add_executable(test_render_norm tests/test_render_norm.cpp)
+  target_link_libraries(test_render_norm PRIVATE actinic_core actinic_test_util
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_render_norm COMMAND test_render_norm)
+  set_tests_properties(test_render_norm PROPERTIES
+    ENVIRONMENT "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  # VAL-PORT-004: compiled profile table == the NegPy-side extraction.
+  add_executable(test_crosstalk_profiles tests/test_crosstalk_profiles.cpp)
+  target_link_libraries(test_crosstalk_profiles PRIVATE actinic_core actinic_test_util
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_crosstalk_profiles COMMAND test_crosstalk_profiles)
+  set_tests_properties(test_crosstalk_profiles PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2")
+
+  # The differential runner itself (VAL-PORT-001): all goldens, all stages.
+  add_test(NAME test_port_diff
+    COMMAND actinic_port_diff ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2
+            --report ${CMAKE_CURRENT_BINARY_DIR}/port_diff_report.json)
 
   # VAL-FFI-002/003: negpy_ffi C ABI from C++ (bad inputs + concurrency).
   add_executable(test_negpy_ffi tests/test_negpy_ffi.cpp)
