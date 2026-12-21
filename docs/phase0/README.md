@@ -1,6 +1,6 @@
 # Phase 0 — Source audit and build decision
 
-Status: **NegPy reuse, Spektrafilm source review and asset-license inventory performed; full exit gate is not yet sealed**. The source checks support direct NegPy reuse. Specific asset-provenance exceptions and unsent upstream coordination remain explicit. No plugin is implemented and no Phase 1 work was started. The approved findings are incorporated in the [development plan](../../actinic-development-plan-v5.md).
+Status: **NegPy reuse, Spektrafilm source review and asset-license inventory performed; full exit gate is not yet sealed**. The source checks support direct NegPy reuse. Specific asset-provenance exceptions remain explicit; the reusable-engine discussion is posted and the licensing follow-up is deferred. No plugin is implemented and no Phase 1 work was started. The approved findings are incorporated in the [development plan](../actinic-development-plan-v5.md).
 
 ## Decision
 
@@ -93,9 +93,9 @@ The user confirms a Linux development machine with Resolve and a separate Window
 | Reproducible original results | Passed for bounded CPU fixtures; real scans, Filmeon, full engine exports and GPU untested |
 | Alternative integration decision | Source review complete: retain NegPy; Spektrafilm is an infrastructure reference, no replacement trial prerequisite |
 | User deployment targets | Linux development host and Windows/Coolscan capture machine identified; Windows host details and scan encoding pending |
-| Upstream coordination | Guidance/issues reviewed; proposal drafted; not sent, no response claimed |
+| Upstream coordination | [Ideas discussion #1817](https://github.com/marcinz606/NegPy/discussions/1817) posted, as reported by the project owner; response not reviewed; licensing follow-up deferred |
 
-Upstream outreach remains deferred by the user; the two pending messages are held locally and are not included in this commit set. The reviewed FEATURE FREEZE issue (#1701) is relevant to timing, not an agreement to support Actinic. Upstream acceptance does not block the independent host spike.
+The reusable-engine discussion is posted at [#1817](https://github.com/marcinz606/NegPy/discussions/1817). The response has not been reviewed and no maintainer endorsement is assumed. The [development plan](../actinic-development-plan-v5.md#1732-deferred-licensing-follow-up--draft-not-posted) includes the separate licensing draft for a later date; it has not been posted. Upstream acceptance is not required for Phase 2.
 
 ## Filmeon user-assisted follow-up
 
@@ -103,4 +103,4 @@ The pinned README and first demonstration have now been reviewed; see [workflow 
 
 ## Distribution-rights follow-up
 
-[License audit](distribution-rights.md), [reproducible asset evidence](evidence/asset-provenance.json), [Spektrafilm review](spektrafilm-review.md), and [22 source-check results](evidence/spektrafilm-checks.txt) record the completed follow-up. Specific unresolved provenance is recorded in the license audit; the maintainer clarification draft is held locally. The user-approved main-plan corrections are applied. No paper scope cut, external outreach or release clearance is claimed.
+[License audit](distribution-rights.md), [reproducible asset evidence](evidence/asset-provenance.json), [Spektrafilm review](spektrafilm-review.md), and [22 source-check results](evidence/spektrafilm-checks.txt) record the completed follow-up. Specific unresolved provenance is recorded in the license audit; the deferred licensing draft is included in the development plan. The user-approved main-plan corrections are applied. No paper scope cut, external outreach or release clearance is claimed.
