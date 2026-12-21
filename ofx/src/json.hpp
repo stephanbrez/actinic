@@ -37,6 +37,7 @@ struct JsonError : std::runtime_error {
 // Parses `text` completely; trailing bytes are an error.
 // Throws JsonError on any violation.
 Json parseJson(const std::string &text);
+std::string serializeJson(const Json &v);
 
 } // namespace actinic
 

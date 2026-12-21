@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cerrno>
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -226,6 +227,74 @@ Json parseJson(const std::string &text) {
   skipWs(c);
   if (c.p != c.end) fail(c, std::string("trailing data after JSON value: '") + *c.p + "'");
   return v;
+}
+
+namespace {
+
+void serializeValue(const Json &v, std::string &out) {
+  switch (v.type) {
+  case JsonType::Null: out += "null"; break;
+  case JsonType::Bool: out += v.boolean ? "true" : "false"; break;
+  case JsonType::Number: {
+    if (!std::isfinite(v.number)) throw JsonError("cannot serialize non-finite number", 0);
+    char buf[32];
+    // Shortest form that round-trips to the same double.
+    const auto res = std::to_chars(buf, buf + sizeof(buf), v.number);
+    out.append(buf, res.ptr);
+    break;
+  }
+  case JsonType::String:
+    out += '"';
+    for (unsigned char ch : v.str) {
+      switch (ch) {
+      case '"': out += "\\\""; break;
+      case '\\': out += "\\\\"; break;
+      case '\b': out += "\\b"; break;
+      case '\f': out += "\\f"; break;
+      case '\n': out += "\\n"; break;
+      case '\r': out += "\\r"; break;
+      case '\t': out += "\\t"; break;
+      default:
+        if (ch < 0x20) {
+          char buf[8];
+          std::snprintf(buf, sizeof(buf), "\\u%04x", ch);
+          out += buf;
+        } else out.push_back(static_cast<char>(ch));
+      }
+    }
+    out += '"';
+    break;
+  case JsonType::Array:
+    out += '[';
+    for (size_t i = 0; i < v.arr.size(); ++i) {
+      if (i) out += ',';
+      serializeValue(v.arr[i], out);
+    }
+    out += ']';
+    break;
+  case JsonType::Object:
+    out += '{';
+    for (size_t i = 0; i < v.obj.size(); ++i) {
+      if (i) out += ',';
+      Json key;
+      key.type = JsonType::String;
+      key.str = v.obj[i].first;
+      serializeValue(key, out);
+      out += ':';
+      serializeValue(v.obj[i].second, out);
+    }
+    out += '}';
+    break;
+  }
+}
+
+} // namespace
+
+std::string serializeJson(const Json &v) {
+  std::string out;
+  out.reserve(256);
+  serializeValue(v, out);
+  return out;
 }
 
 } // namespace actinic

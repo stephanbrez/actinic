@@ -36,6 +36,10 @@ std::optional<CrosstalkProfile> findCrosstalkProfile(const std::string &name);
 // Number of bundled TOML profiles (excluding the built-in default).
 size_t bundledCrosstalkProfileCount();
 
+// The current display name when `name` is a legacy name
+// (CROSSTALK_PROFILE_RENAMES, negpy/domain/migrations.py:123-128), else nullptr.
+const char *renamedCrosstalkProfile(const std::string &name);
+
 } // namespace actinic
 
 #endif

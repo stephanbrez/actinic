@@ -1,32 +1,31 @@
-// Per-channel image statistics over a float RGBA buffer.
+// Analyze diagnostics over a float RGBA buffer (VAL-OFX-004).
 //
-// Rule (documented in docs/phase1/calibration-schema.md): a pixel whose R, G
-// or B component is NaN or +-Inf is excluded from ALL channel statistics and
-// counted in nonFinite; alpha is ignored. Empty bounds give pixelCount 0 and
-// min=max=mean=0. Accumulation is in double over a fixed row-major order, so
-// results are deterministic and the function has no shared state.
+// Counts are over the RGB samples of every pixel in the window (alpha ignored),
+// in one deterministic row-major pass with no shared state:
+//   - nonFinite: samples that are NaN or +-Inf;
+//   - leZero: finite samples <= 0;
+//   - gtOne: finite samples > 1;
+//   - clipFraction[c]: exactly NegPy's measure_clip_fractions(image, roi=None,
+//     analysis_buffer=0.05) -- the buffer crop (b = 0.05, models.py analysis_buffer
+//     default; normalization.py:146-168), then stride-4 row/column sampling with
+//     ">= level" (level 0.99, negpy_core analysis.rs clip_fractions:1793-1815),
+//     computed on the LINEAR input values. NaN for an empty sampled window,
+//     like the kernel's 0/0.
 #ifndef ACTINIC_STATS_H
 #define ACTINIC_STATS_H
 
-#include <cstdint>
-
 namespace actinic {
 
-struct ChannelStats {
-  double min = 0.0;
-  double max = 0.0;
-  double mean = 0.0;
-};
-
-struct ImageStats {
-  ChannelStats ch[3]; // R, G, B
-  long long pixelCount = 0;
-  long long nonFiniteCount = 0;
+struct RenderDiagnostics {
+  long long nonFinite = 0;
+  long long leZero = 0;
+  long long gtOne = 0;
+  double clipFraction[3] = {0.0, 0.0, 0.0};
 };
 
 // base: pointer to pixel (0,0); rowBytes: bytes per row (may be larger than
 // width*16); window: inclusive-exclusive [x0,x1) x [y0,y1) in pixel coords.
-ImageStats imageStats(const float *base, int rowBytes, int x0, int y0, int x1, int y1);
+RenderDiagnostics imageDiagnostics(const float *base, int rowBytes, int x0, int y0, int x1, int y1);
 
 } // namespace actinic
 

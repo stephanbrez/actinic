@@ -35,4 +35,10 @@ size_t bundledCrosstalkProfileCount() {
   return sizeof(kCrosstalkProfiles) / sizeof(kCrosstalkProfiles[0]);
 }
 
+const char *renamedCrosstalkProfile(const std::string &name) {
+  for (const auto &r : kCrosstalkRenames)
+    if (name == r[0]) return r[1];
+  return nullptr;
+}
+
 } // namespace actinic

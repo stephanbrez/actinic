@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.24)
-project(actinic_develop_spike CXX)
+project(actinic_develop CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 set(ACTINIC_SDK "/opt/resolve/Developer/OpenFX" CACHE PATH "Resolve's bundled OpenFX SDK")
-set(ACTINIC_PLUGIN_ID "org.actinic.DevelopSpike" CACHE STRING "OFX plugin identifier")
+set(ACTINIC_PLUGIN_ID "org.actinic.Develop" CACHE STRING "OFX plugin identifier")
 
 option(ACTINIC_TSAN "Build everything with -fsanitize=thread" OFF)
 option(ACTINIC_BUILD_TESTS "Build ctest unit tests" ON)
@@ -37,7 +37,7 @@ string(SHA256 ACT_SRC_SHA "${ACT_FP}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ACT_SRC_FILES})
 string(SUBSTRING ${ACT_GIT_SHA} 0 8 ACT_GIT8)
 string(SUBSTRING ${ACT_SRC_SHA} 0 8 ACT_SRC8)
-set(ACTINIC_BUILD_ID "actinic-p1-${ACT_GIT8}+${ACT_SRC8}")
+set(ACTINIC_BUILD_ID "actinic-p2-${ACT_GIT8}+${ACT_SRC8}")
 configure_file(src/build_id.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/build_id.h @ONLY)
 message(STATUS "Actinic build id: ${ACTINIC_BUILD_ID}")
 
@@ -68,7 +68,7 @@ set_target_properties(negpy_ffi PROPERTIES
 add_library(actinic_core STATIC
   src/json.cpp
   src/calibration.cpp
-  src/transform.cpp
+  src/develop.cpp
   src/stats.cpp
   src/render_core.cpp
   src/normalize.cpp
@@ -107,13 +107,13 @@ target_compile_options(ofx_support PRIVATE -w ${ACTINIC_SAN_FLAGS})
 target_link_libraries(ofx_support PUBLIC Threads::Threads ${ACTINIC_SAN_FLAGS})
 
 # --- The plugin.
-add_library(ActinicDevelopSpike MODULE src/actinic_plugin.cpp)
-target_compile_options(ActinicDevelopSpike PRIVATE -Wall -Wextra ${ACTINIC_SAN_FLAGS})
-target_link_libraries(ActinicDevelopSpike PRIVATE actinic_core ofx_support ${ACTINIC_SAN_FLAGS})
-set_target_properties(ActinicDevelopSpike PROPERTIES
+add_library(ActinicDevelop MODULE src/actinic_plugin.cpp)
+target_compile_options(ActinicDevelop PRIVATE -Wall -Wextra ${ACTINIC_SAN_FLAGS})
+target_link_libraries(ActinicDevelop PRIVATE actinic_core ofx_support ${ACTINIC_SAN_FLAGS})
+set_target_properties(ActinicDevelop PROPERTIES
   PREFIX ""
   SUFFIX ".ofx"
-  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/ActinicDevelopSpike.ofx.bundle/Contents/Linux-x86-64")
+  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/ActinicDevelop.ofx.bundle/Contents/Linux-x86-64")
 
 # --- Unit tests.
 if(ACTINIC_BUILD_TESTS)
@@ -121,13 +121,31 @@ if(ACTINIC_BUILD_TESTS)
   add_library(actinic_test_util INTERFACE)
   target_include_directories(actinic_test_util INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
-  foreach(t calibration transform stats render_core log sha256)
+  foreach(t calibration log sha256)
     add_executable(test_${t} tests/test_${t}.cpp)
     target_link_libraries(test_${t} PRIVATE actinic_core actinic_test_util ${ACTINIC_SAN_FLAGS})
     add_test(NAME test_${t} COMMAND test_${t})
     set_tests_properties(test_${t} PROPERTIES
-      ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase1")
+      ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2/schema-v2")
   endforeach()
+
+  # VAL-OFX-002/003/CAL-002: param mapping, config building, uncalibrated
+  # pass-through (each trigger), FFI-error surfacing, render log payload, and
+  # one golden case through the full parse -> params -> render chain.
+  add_executable(test_develop tests/test_develop.cpp tests/npz.cpp)
+  target_link_libraries(test_develop PRIVATE actinic_core actinic_test_util
+    ZLIB::ZLIB ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_develop COMMAND test_develop)
+  set_tests_properties(test_develop PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2;TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  # VAL-OFX-004: diagnostics counts + NegPy clip-fraction parity goldens.
+  add_executable(test_diagnostics tests/test_diagnostics.cpp)
+  target_link_libraries(test_diagnostics PRIVATE actinic_core actinic_test_util
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_diagnostics COMMAND test_diagnostics)
+  set_tests_properties(test_diagnostics PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2;TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
 
   # VAL-PORT-003/004/005/006: port unit tests (bounds, matrix, edge values,
   # affine fit). Reads the phase 2 goldens for the edge-value table.
@@ -171,4 +189,30 @@ if(ACTINIC_BUILD_TESTS)
   # report. See tests/tsan-negpy-ffi.supp.
   set_tests_properties(test_negpy_ffi PROPERTIES
     ENVIRONMENT "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  # VAL-CROSS-001: every generated calibration JSON through the real parser ->
+  # param mapping -> render path vs the NegPy goldens; plus the hand-authored
+  # schema-doc JSON (T = 10^floor -> 0, T = 10^ceil -> 1) and the floors/ceils
+  # mutation check (the runner must fail on the mutated import).
+  add_executable(actinic_cross_check tools/cross_check.cpp tests/npz.cpp)
+  target_include_directories(actinic_cross_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  target_link_libraries(actinic_cross_check PRIVATE actinic_core ZLIB::ZLIB
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_cross_check
+    COMMAND actinic_cross_check ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2
+            --report ${CMAKE_CURRENT_BINARY_DIR}/cross_check_report.json)
+  add_test(NAME test_cross_check_mutation
+    COMMAND actinic_cross_check ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2
+            --expect-mutation floors-ceils)
+  # The runners link the same uninstrumented Rust staticlib as the tests; the
+  # rayon/crossbeam suppression (see test_negpy_ffi above) applies to them too.
+  set_tests_properties(test_cross_check test_cross_check_mutation PROPERTIES
+    ENVIRONMENT "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  # The generated param table for docs/phase2/calibration-schema.md (run
+  # manually; output committed next to the descriptor it mirrors).
+  add_executable(actinic_param_doc tools/param_doc.cpp)
+  target_include_directories(actinic_param_doc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+                           ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  target_link_libraries(actinic_param_doc PRIVATE actinic_core ${ACTINIC_SAN_FLAGS})
 endif()

@@ -1,0 +1,8 @@
+﻿{
+  "schema_version": 2,
+  "process_mode": "Color Negative",
+  "bounds": {
+    "floors": [-3.2, -3.1, -3.0],
+    "ceils": [0.0, -0.06, -0.12]
+  }
+}
