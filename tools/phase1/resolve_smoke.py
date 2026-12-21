@@ -5,13 +5,10 @@
 # ///
 """Agent-run Resolve load smoke for the Actinic Phase 1 OFX plugin (VAL-HOST-001/002).
 
-Launches Resolve (-nogui first, then GUI on DISPLAY=:0 as fallback), checks the
-plugin in GetEffectsList, applies it to a synthetic still via
+Launches Resolve (GUI on DISPLAY=:0 first, headless -nogui as fallback), checks
+the plugin in GetEffectsList, applies it to a synthetic still via
 TimelineItem.AddEffect, exports frames with/without the effect, verifies the
 pass-through numerically, and archives raw evidence under docs/phase1/evidence/.
-
-Reusable parts for later harness work (W2): png read/write helpers, Resolve
-launch/poll helpers, evidence writers.
 
 Usage: uv run tools/phase1/resolve_smoke.py [--keep-resolve]
 Writes: docs/phase1/evidence/resolve-smoke-<UTC timestamp>/{result.json, *.png, excerpts}
@@ -135,10 +132,10 @@ def synthetic_still() -> bytes:
             for x in range(x0, min(x0 + 8, IMG_W)):
                 i = (y * IMG_W + x) * 3
                 buf[i:i + 3] = bytes(color)
-    patch(0, 0, (255, 0, 0))        # top-left red
-    patch(IMG_W - 8, 0, (0, 255, 0))  # top-right green
-    patch(0, IMG_H - 8, (0, 0, 255))  # bottom-left blue
-    patch(IMG_W - 8, IMG_H - 8, (255, 255, 0))  # bottom-right yellow
+    patch(0, 0, (255, 0, 0))
+    patch(IMG_W - 8, 0, (0, 255, 0))
+    patch(0, IMG_H - 8, (0, 0, 255))
+    patch(IMG_W - 8, IMG_H - 8, (255, 255, 0))
     return bytes(buf)
 
 
@@ -380,7 +377,6 @@ def run_smoke(keep: bool) -> int:
             result["steps"]["passThroughDiff"] = {"error": "an export failed",
                                                   "without": r0, "with": r1}
 
-        # Build id as seen in the installed binary vs the plugin log.
         installed = Path("/usr/OFX/Plugins/ActinicDevelopSpike.ofx.bundle/Contents/"
                          "Linux-x86-64/ActinicDevelopSpike.ofx")
         result["steps"]["buildId"] = {

@@ -52,7 +52,7 @@ harness run (`steps.<mode>.settings.after`):
     "timelineResolutionHeight": "256",       # fixture height
     "timelineFrameRate": "24",
     "colorScienceMode": "davinciYRGB",       # unmanaged YRGB
-    "videoDataLevels": "Full",               # Full data levels
+    "videoDataLevels": "Full",
     "timelineOutputResMatchTimelineRes": "1",
     "superScale": "1",
 }

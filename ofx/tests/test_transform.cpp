@@ -45,12 +45,11 @@ void testFormula() {
   CHECK(out[0] == static_cast<float>(0.5 * 1.25 + 0.02));   // 0.645
   CHECK(out[1] == static_cast<float>(0.25 * 0.9 - 0.03));   // 0.195
   CHECK(out[2] == static_cast<float>(0.75 * 1.1 + 0.05));   // 0.875
-  CHECK(out[3] == 1.0f);                                    // alpha preserved
+  CHECK(out[3] == 1.0f);
   CHECK(out[4] == 0.02f);
   CHECK(out[5] == static_cast<float>(1.0 * 0.9 - 0.03));
   CHECK(out[6] == static_cast<float>(0.5 * 1.1 + 0.05));
   CHECK(out[7] == -0.25f);
-  // Distinct per-channel results on the same input.
   const float px[4] = {0.1f, 0.1f, 0.1f, 0.9f};
   float po[4];
   transformRGBA(px, po, 1, g);

@@ -42,7 +42,7 @@ class Frame:
 def _from_rgb(
     raw: np.ndarray, bits: int, is_float: bool, fmt: str, path: Path, samples: int
 ) -> Frame:
-    if raw.ndim == 2:  # grey -> RGB
+    if raw.ndim == 2:
         raw = np.stack([raw] * 3, axis=-1)
     if raw.ndim != 3 or raw.shape[2] < 3:
         raise ValueError(f"{path}: expected >=3 channels, got {raw.shape}")

@@ -36,16 +36,16 @@ FIXTURES = REPO / "fixtures" / "phase1"
 # Resolve 21.2.2 clamps timeline/clip heights below 256 up to 256, so the
 # fixture uses 320x256 (verified against GetSetting on this host).
 WIDTH, HEIGHT = 320, 256
-BORDER = 8          # border ring width, px
-CORNER = 32         # corner patch size, px
-CENTER = 24         # center patch size, px
+BORDER = 8
+CORNER = 32
+CENTER = 24
 TIFF_NAME = "actinic-fixture-16bit.tif"
 EXR_NAME = "actinic-float.exr"
 
 # Background ramps: R varies left->right, G top->bottom, B diagonal. Each
 # channel therefore has a distinct structure, so channel swaps fail checks.
 R_LO, R_HI = 0.10, 0.75
-G_LO, G_HI = 0.10, 0.75  # used top->bottom as 0.75 -> 0.10
+G_LO, G_HI = 0.10, 0.75
 B_LO, B_HI = 0.10, 0.75
 BORDER_RGB = (0.70, 0.15, 0.60)
 CORNER_TL = (0.45, 0.20, 0.75)
@@ -65,7 +65,7 @@ def fixture_array() -> np.ndarray:
         stores the float values directly.
     """
     xs = np.linspace(R_LO, R_HI, WIDTH, dtype=np.float32)
-    ys = np.linspace(G_HI, G_LO, HEIGHT, dtype=np.float32)  # top -> bottom
+    ys = np.linspace(G_HI, G_LO, HEIGHT, dtype=np.float32)
     t = (
         np.arange(HEIGHT, dtype=np.float32)[:, None]
         + np.arange(WIDTH, dtype=np.float32)[None, :]

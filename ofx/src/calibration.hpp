@@ -16,7 +16,6 @@
 
 namespace actinic {
 
-// Documented limits and bounds.
 inline constexpr double kGainMin = 0.01;
 inline constexpr double kGainMax = 100.0;
 inline constexpr double kOffsetMin = -10.0;
@@ -33,12 +32,11 @@ struct Calibration {
 enum class CalErrCode {
   Io,               // stat/open/read failure (missing path, permission, ...)
   NotRegularFile,   // FIFO, directory, device, socket, ...
-  Oversize,         // larger than kMaxFileBytes
+  Oversize,
   EmptyFile,
-  Bom,              // UTF-8 BOM not accepted
-  Malformed,        // JSON syntax error
+  Bom,
+  Malformed,
   DuplicateKey,
-  TooDeep,          // nesting above parser limit
   WrongType,
   WrongLength,
   MissingField,

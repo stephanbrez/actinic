@@ -23,7 +23,6 @@ struct GainOffset {
   }
 };
 
-// Transforms n float RGBA pixels (4 floats each, 16 bytes).
 void transformRGBA(const float *src, float *dst, unsigned long n, const GainOffset &g);
 
 } // namespace actinic

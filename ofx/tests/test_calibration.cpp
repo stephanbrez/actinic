@@ -122,15 +122,11 @@ void testInvalidCases() {
 }
 
 void testFileCases() {
-  // Nonexistent path.
   CHECK_THROW(loadCalibrationFile(tmpPath("does-not-exist.json")), CalibrationError,
               CalErrCode::Io);
-  // Directory path.
   CHECK_THROW(loadCalibrationFile(gTmpDir), CalibrationError, CalErrCode::NotRegularFile);
-  // Empty file.
   writeTmp("empty.json", "");
   CHECK_THROW(loadCalibrationFile(tmpPath("empty.json")), CalibrationError, CalErrCode::EmptyFile);
-  // Oversize file.
   std::string big(static_cast<size_t>(kMaxFileBytes) + 1, ' ');
   writeTmp("big.json", big);
   CHECK_THROW(loadCalibrationFile(tmpPath("big.json")), CalibrationError, CalErrCode::Oversize);
@@ -168,7 +164,6 @@ void testFileCases() {
   CHECK(symlink(tmpPath("gone.json").c_str(), tmpPath("broken.json").c_str()) == 0);
   CHECK_THROW(loadCalibrationFile(tmpPath("broken.json")), CalibrationError, CalErrCode::Io);
 
-  // Unreadable file.
   writeTmp("noperm.json", validDoc("1,1,1", "0,0,0"));
   CHECK(chmod(tmpPath("noperm.json").c_str(), 0000) == 0);
   if (geteuid() != 0) {

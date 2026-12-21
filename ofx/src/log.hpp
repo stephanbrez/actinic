@@ -12,7 +12,6 @@
 namespace actinic {
 namespace log {
 
-// Returns the log path that will be used (also the default).
 std::string defaultPath();
 
 // Overrides the destination (tests). Empty string restores the default.
@@ -23,7 +22,6 @@ void setPath(const std::string &path);
 // Never throws.
 void event(const std::string &payload);
 
-// Escapes a string for use as a JSON value.
 std::string jsonEscape(const std::string &s);
 
 } // namespace log

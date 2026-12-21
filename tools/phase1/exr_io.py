@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-_MAGIC = b"\x76\x2f\x31\x01"  # 0x76, 0x2f, 0x31, 0x01
+_MAGIC = b"\x76\x2f\x31\x01"
 _EXR_UINT, _EXR_HALF, _EXR_FLOAT = 0, 1, 2
 _PTYPE_NAME = {_EXR_UINT: "uint32", _EXR_HALF: "half", _EXR_FLOAT: "float32"}
 
@@ -91,7 +91,6 @@ def write_exr(
     header += _attr("screenWindowWidth", "float", struct.pack("<f", 1.0))
     header += b"\0"
 
-    # Per scanline: channel planes in alphabetical order (see module doc).
     dtype = "<f2" if half else "<f4"
     planes = {"B": rgb[..., 2], "G": rgb[..., 1], "R": rgb[..., 0]}
     if alpha:
@@ -111,7 +110,7 @@ def write_exr(
         table_pos = f.tell()
         f.write(b"\0" * (8 * h))
         offsets = []
-        flat = rows.tobytes()  # h rows x nch planes x w samples
+        flat = rows.tobytes()
         for y in range(h):
             offsets.append(f.tell())
             data = flat[(y * nch) * plane_row_bytes : ((y + 1) * nch) * plane_row_bytes]

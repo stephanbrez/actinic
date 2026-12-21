@@ -47,7 +47,6 @@ void testKnownBuffer() {
   // B: 2..46 even -> mean 24
   CHECK(s.ch[2].min == 2.0 && s.ch[2].max == 46.0 && eq(s.ch[2].mean, 24.0));
 
-  // Sub-window with padding on both axes: x in [1,3), y in [1,3).
   ImageStats sub = imageStats(buf.data(), 6 * 4 * sizeof(float), 1, 1, 3, 3);
   CHECK(sub.pixelCount == 4);
   // R values 20,24,36,40 -> mean 30; G 11,13,19,21 -> mean 16; B 22,26,38,42 -> mean 32
@@ -57,10 +56,9 @@ void testKnownBuffer() {
 
 void testNonFinite() {
   // A pixel with a NaN in one channel is excluded from all channels.
-  // 2x2 image: 2 pixels per row, 4 floats per pixel.
   std::vector<float> buf(2 * 2 * 4, 0.0f);
   buf[0] = 1.0f; buf[1] = 2.0f; buf[2] = 3.0f; buf[3] = 1.0f;
-  buf[4] = std::nanf(""); buf[5] = 4.0f; buf[6] = 5.0f; buf[7] = 1.0f; // NaN in R
+  buf[4] = std::nanf(""); buf[5] = 4.0f; buf[6] = 5.0f; buf[7] = 1.0f;
   buf[8] = 6.0f; buf[9] = 7.0f; buf[10] = std::numeric_limits<float>::infinity(); buf[11] = 1.0f;
   buf[12] = 8.0f; buf[13] = 9.0f; buf[14] = 10.0f; buf[15] = 1.0f;
   ImageStats s = imageStats(buf.data(), 2 * 4 * sizeof(float), 0, 0, 2, 2);
@@ -69,12 +67,10 @@ void testNonFinite() {
   CHECK(s.ch[0].min == 1.0 && s.ch[0].max == 8.0 && eq(s.ch[0].mean, 4.5));
   CHECK(s.ch[1].min == 2.0 && s.ch[1].max == 9.0 && eq(s.ch[1].mean, 5.5));
   CHECK(s.ch[2].min == 3.0 && s.ch[2].max == 10.0 && eq(s.ch[2].mean, 6.5));
-  // All-non-finite window.
   std::vector<float> nf(4, std::nanf(""));
   ImageStats e = imageStats(nf.data(), 4 * sizeof(float), 0, 0, 1, 1);
   CHECK(e.pixelCount == 0 && e.nonFiniteCount == 1);
   CHECK(e.ch[0].min == 0.0 && e.ch[0].max == 0.0 && e.ch[0].mean == 0.0);
-  // Empty window.
   ImageStats z = imageStats(buf.data(), 2 * 4 * sizeof(float), 1, 0, 1, 2);
   CHECK(z.pixelCount == 0 && z.nonFiniteCount == 0);
 }

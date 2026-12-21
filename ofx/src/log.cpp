@@ -19,7 +19,7 @@ namespace log {
 namespace {
 
 std::mutex gMutex;
-std::string gPath; // empty = default
+std::string gPath;
 
 std::string defaultLogPath() {
   const char *xdg = getenv("XDG_DATA_HOME");
@@ -84,7 +84,7 @@ void event(const std::string &payload) {
     // Create parent dir if missing; ignore all failures, logging must never
     // take the host down.
     std::string dir = path.substr(0, path.find_last_of('/'));
-    if (!dir.empty()) mkdir(dir.c_str(), 0755); // best effort
+    if (!dir.empty()) mkdir(dir.c_str(), 0755);
     int fd = ::open(path.c_str(), O_WRONLY | O_APPEND | O_CREAT, 0644);
     if (fd < 0) return;
     size_t off = 0;

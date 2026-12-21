@@ -37,7 +37,6 @@ void testConcurrentLines() {
   while (std::fgets(buf, sizeof(buf), f)) {
     size_t len = std::strlen(buf);
     CHECK(len > 2 && buf[0] == '{' && buf[len - 1] == '\n');
-    // Every line must be one complete JSON object with the fixed keys.
     CHECK(strstr(buf, "\"ts\":\"") == buf + 1);
     CHECK(strstr(buf, "\"tid\":") != nullptr);
     CHECK(strstr(buf, "\"build\":\"") != nullptr);

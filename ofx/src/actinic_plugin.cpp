@@ -143,8 +143,8 @@ public:
   }
 
   void render(const OFX::RenderArguments &args) override {
-    // Support's action wrapper catches everything; we rethrow only typed
-    // suite exceptions (e.g. unsupported pixel format) and log every render.
+    // Support's action wrapper catches everything; log here and rethrow so
+    // the host still sees the failure.
     try {
       doRender(args);
     } catch (const OFX::Exception::Suite &e) {

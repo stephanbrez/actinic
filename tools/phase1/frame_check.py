@@ -245,9 +245,9 @@ def self_test(out_path: Path | None) -> int:
     base = fixture_array()
     base_codes = np.round(base * CODES16)
     one_code_codes = base_codes.copy()
-    one_code_codes[..., 1] += 1.0  # exactly one 16-bit code on every G sample
+    one_code_codes[..., 1] += 1.0
     rb_swap = base[..., [2, 1, 0]]
-    dims_cut = base[:96, :128]  # half size
+    dims_cut = base[:96, :128]
     cases = [
         ("identical-frames-pass", base, base, True, None, None),
         ("one-code-change-detected", base, one_code_codes, False, "G", True),

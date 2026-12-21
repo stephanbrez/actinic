@@ -349,7 +349,6 @@ def run_session(
             )
         steps["passThrough"] = pass_through
 
-        # Float EXR import probe (fixture 2: only kept if Resolve imports it).
         exr_path = FIXTURES_DIR / EXR_NAME
         exr_imported, exr_via = _import_media(resolve, project, exr_path)
         steps["exrImport"] = {
@@ -408,7 +407,6 @@ def run_session(
                         frame_check.PASS_TOL_LEVELS,
                     )
 
-        # Host concurrency observation: plugin-log thread ids of the renders.
         lines = ofx_log_lines()
         renders = [ln for ln in lines if ln.get("action") == "render"]
         steps["pluginLog"] = {

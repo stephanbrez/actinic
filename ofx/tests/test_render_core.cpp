@@ -39,7 +39,6 @@ void testFullEqualsStitched() {
   std::vector<float> full(static_cast<size_t>(kW) * kH * 4, -99.0f);
   renderWindow(src.data(), rb, full.data(), rb, PixelWindow{0, 0, kW, kH}, g);
 
-  // Stitch from sub-windows incl. overlapping, odd, negative-origin windows.
   std::vector<float> stitched(static_cast<size_t>(kW) * kH * 4, -99.0f);
   // Disjoint strips (odd sizes, varied origins) covering the whole frame,
   // plus one redundant overlapping window re-rendered afterwards.
@@ -89,7 +88,7 @@ void testWindowOnly() {
       if (!inside) {
         CHECK(p[0] == -99.0f && p[1] == -99.0f && p[2] == -99.0f && p[3] == -99.0f);
       } else {
-        CHECK(p[3] == src[(static_cast<size_t>(y) * kW + x) * 4 + 3]); // alpha copied
+        CHECK(p[3] == src[(static_cast<size_t>(y) * kW + x) * 4 + 3]);
       }
     }
 }

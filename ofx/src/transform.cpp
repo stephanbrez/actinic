@@ -11,7 +11,7 @@ void transformRGBA(const float *src, float *dst, unsigned long n, const GainOffs
     dst[0] = static_cast<float>(static_cast<double>(src[0]) * g.gain[0] + g.offset[0]);
     dst[1] = static_cast<float>(static_cast<double>(src[1]) * g.gain[1] + g.offset[1]);
     dst[2] = static_cast<float>(static_cast<double>(src[2]) * g.gain[2] + g.offset[2]);
-    dst[3] = src[3]; // alpha preserved bit-exactly
+    dst[3] = src[3];
     src += 4;
     dst += 4;
   }
