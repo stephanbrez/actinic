@@ -245,7 +245,7 @@ The user controls where paper simulation is applied and may bypass or replace it
 
 ### Phase 0 — Source audit and build decision
 
-**Execution status (December 17, 2026):** NegPy reuse, Spektrafilm OFX source review and the dependency/asset license inventory are implemented with pinned evidence. CPU reference results reproduce and direct Rust reuse works. Initial host is Linux x86_64 with Resolve Studio 21.2 build 6; capture is on a separate Windows/Coolscan 8000 ED machine. Specific asset-provenance exceptions and unsent upstream coordination remain; no full exit-gate pass is claimed. See [Phase 0 audit](docs/phase0/README.md).
+**Execution status (updated December 20, 2026):** NegPy reuse, Spektrafilm OFX source review and the dependency/asset license inventory are implemented with pinned evidence. CPU reference results reproduce and direct Rust reuse works. Initial host is Linux x86_64 with Resolve Studio 21.2 build 6; capture is on a separate Windows/Coolscan 8000 ED machine. Specific asset-provenance exceptions remain; the reusable-engine discussion has been posted (see §17.3.1), and the licensing follow-up is deferred; no full exit-gate pass is claimed. See [Phase 0 audit](phase0/README.md).
 
 Use the detailed audit register in §15 as the required starting checklist. Resolve the overlap between NegPy and Filmeon before allocating implementation work. The user already accepts NegPy output as the photographic baseline. Digital-versus-Filmeon grading experiments concern optional scene reconstruction and are not prerequisites for this integration; do not prioritize an independent reconstruction engine merely because the products use different terminology. Preserve later Actinic-versus-NegPy numerical parity and real-scan workflow tests.
 
@@ -403,7 +403,7 @@ Competitive and supplementary audit leads (not preapproved dependencies):
 
 - [ColorNegInvert / Filmkorn negative grading workflow](https://www.filmkorn.org/colorgrading-of-color-negative-films-with-davinci-resolve/?lang=en) — existing negative inversion approach; check availability, architecture and analysis support.
 - [OpenEmulsion](https://github.com/technomancer702/openemulsion) — potential open-source OFX implementation and film/print modeling reference.
-- [Spektrafilm](https://spektrafilm.114c.de/) / [public OFX source](https://github.com/chaert-s/spektrafilm-ofx) — audited OFX commit `86476afc5b077de77e2278e3658d1ba9309892a1`. GPL-3.0 code is a possible host-infrastructure reference; profile data, official binary resources and exported LUTs have separate terms. The inspected Process Negative path implements spectral rendering, not NegPy-equivalent calibration. See [source/reuse review](docs/phase0/spektrafilm-review.md); public-source and current binary feature parity is not assumed.
+- [Spektrafilm](https://spektrafilm.114c.de/) / [public OFX source](https://github.com/chaert-s/spektrafilm-ofx) — audited OFX commit `86476afc5b077de77e2278e3658d1ba9309892a1`. GPL-3.0 code is a possible host-infrastructure reference; profile data, official binary resources and exported LUTs have separate terms. The inspected Process Negative path implements spectral rendering, not NegPy-equivalent calibration. See [source/reuse review](phase0/spektrafilm-review.md); public-source and current binary feature parity is not assumed.
 - [AgX Emulsion](https://jimmyqiu.net/work/agx-emulsion/) — photochemical modeling and GPU plugin reference; confirm access and reuse rights. Original URL currently redirects to Dyevat; exact reusable source and license remain unverified.
 - [FIAF digital statement](https://www.fiafnet.org/pages/E-Resources/Digital-Statement-part-II.html) — digitization and preservation context.
 
@@ -411,12 +411,12 @@ Competitive and supplementary audit leads (not preapproved dependencies):
 
 NegPy was identified in earlier research as GPL-3.0; verify the pinned revision's actual license and dependency/profile terms. Reusing, porting and distributing covered code may require providing corresponding source and licensing derivative work appropriately. Python bindings, shared libraries, OFX modules and bundled LUTs may create additional obligations; do not assume modular separation removes them. Audit Filmeon, OFX SDK, other candidate code and underlying paper datasets individually. Choose an explicit compatible license before distributing. This is an engineering requirement, not a legal determination.
 
-**License audit (December 17, 2026):** [Asset-specific inventory](docs/phase0/distribution-rights.md) traces all nine NegPy stock LUTs and six ICC profiles. Five RGB ICCs match CC0 originals; the Pakon source ICC has a public-domain notice. Spektrafilm/CIE data grants and native dependency terms are recorded. Vendor-table/profile-derived transforms, the Apple-tagged grayscale ICC and some directly digitized datasheet provenance retain specific exceptions. These findings neither prohibit all paper output nor silently clear every asset; no paper-profile scope cut is approved.
+**License audit (December 17, 2026):** [Asset-specific inventory](phase0/distribution-rights.md) traces all nine NegPy stock LUTs and six ICC profiles. Five RGB ICCs match CC0 originals; the Pakon source ICC has a public-domain notice. Spektrafilm/CIE data grants and native dependency terms are recorded. Vendor-table/profile-derived transforms, the Apple-tagged grayscale ICC and some directly digitized datasheet provenance retain specific exceptions. These findings neither prohibit all paper output nor silently clear every asset; no paper-profile scope cut is approved.
 
 ## 13. Handoff checklist: first engineering sprint
 
 - [ ] Pin NegPy and Filmeon revisions; inventory analysis/rendering entry points, assets and licenses. Complete §15 audit matrix, including native Rust core reuse, Digital mode, toe/shoulder, both mixing domains and optical glare.
-- [ ] Review NegPy contribution guidance and issues; draft a maintainer-facing proposal for reusable engine interfaces and calibration interoperability. Record status; no outreach has yet occurred.
+- [x] Review NegPy contribution guidance and issues; prepare and post the reusable-engine discussion. See [NegPy in DaVinci Resolve #1817](https://github.com/marcinz606/NegPy/discussions/1817). Response status has not been reviewed; licensing follow-up remains deferred (§17.3.2).
 - [ ] Verify competing plugins do not already satisfy the product goals.
 - [x] Confirm target Resolve version/edition, Photo page, OS and hardware. (Phase 1: Resolve Studio 21.2.2 build 9, Linux x86_64; Photo page works — see docs/phase1/README.md.)
 - [x] Build the minimal pass-through OFX and test installation. (Phase 1: `ofx/`, install/uninstall script, harness — see docs/phase1/README.md.)
@@ -455,7 +455,7 @@ A screen-oriented RGB encoding does not define a scene-referred representation. 
 
 ### 15.2 Required source-level audit tasks
 
-**Source-audit note (December 16, 2026):** NegPy's normalization uses signed log10 transmittance internally; retain its operation order and context metrics rather than substituting the illustrative physical-density expression in §5.2. Actual default profile key is `neutral`, labeled Digital (Adobe RGB). See [Phase 0 audit](docs/phase0/README.md).
+**Source-audit note (December 16, 2026):** NegPy's normalization uses signed log10 transmittance internally; retain its operation order and context metrics rather than substituting the illustrative physical-density expression in §5.2. Actual default profile key is `neutral`, labeled Digital (Adobe RGB). See [Phase 0 audit](phase0/README.md).
 
 1. **Pin versions and establish provenance.** Record commit hashes, releases, documentation versions, exact UI labels, supported platforms and license terms. Use [NegPy pipeline](https://github.com/marcinz606/NegPy/blob/main/docs/PIPELINE.md), [crosstalk](https://github.com/marcinz606/NegPy/blob/main/docs/CROSSTALK.md), [user guide](https://github.com/marcinz606/NegPy/blob/main/docs/USER_GUIDE.md), [changelog](https://github.com/marcinz606/NegPy/blob/main/docs/CHANGELOG.md) and [Filmeon repository](https://github.com/helios1138/filmeon) as starting points.
 2. **Trace NegPy dataflow.** Identify concrete source files, functions, inputs, outputs, units, defaults and parameter ownership for RAW preparation, scanner corrections, density conversion, statistics, normalization, roll aggregation, scene grouping, crosstalk, Digital rendering, paper curves and export. Earlier exposure-module path suggestions in §12 are leads only. Locate `negpy_core`, its bindings and shader entry points; map CPU/GPU parity and dependencies.
@@ -551,7 +551,30 @@ The user explicitly confirms that genuinely new photographic processing ideas sh
 4. Submit focused changes using the upstream project's preferred contribution process. Credit NegPy, its contributors and applicable source projects. Do not claim endorsement or official affiliation without permission.
 5. If accepted, consume the merged upstream implementation at a pinned version and run downstream parity and host tests. Avoid maintaining an independent copy of the same algorithm.
 
-Suggested initial discussion: whether existing `negpy_core` functionality can be consumed independently of the GUI, what stable API or ABI is appropriate, and whether a portable calibration schema and shared reference fixtures would be useful to NegPy. Ask rather than assume the maintainer wants to support an external host. No contact, issue or pull request has been made as part of this revision.
+Suggested initial discussion: whether existing `negpy_core` functionality can be consumed independently of the GUI, what stable API or ABI is appropriate, and whether a portable calibration schema and shared reference fixtures would be useful to NegPy. Ask rather than assume the maintainer wants to support an external host. The initial discussion has now been posted; see §17.3.1. No maintainer agreement is implied.
+
+### 17.3.1 Posted discussion
+
+**Status recorded December 20, 2026:** The project owner reports posting [NegPy in DaVinci Resolve — discussion #1817](https://github.com/marcinz606/NegPy/discussions/1817) in NegPy's Ideas category. The post introduces the Resolve integration and asks whether contributions that make the existing engine easier to reuse in external apps would be welcome. Resolve-specific code would stay in Actinic, with generally useful changes offered back to NegPy.
+
+The response status has not been reviewed. Posting the discussion does not establish maintainer endorsement or an agreement to support Actinic. A response is not a prerequisite for Phase 2; follow the pinned-core and downstream-adapter policy in §17.4.
+
+### 17.3.2 Deferred licensing follow-up — draft, not posted
+
+Revisit this separately at a later date; no posting date is scheduled. Suggested channel: NegPy Discussions → Q&A. This asks for existing provenance and notices, not a new license or a legal guarantee. Do not post without the project owner's approval.
+
+**Draft title: Profile and data notices for reuse in another app**
+
+> I'm working on the Resolve integration mentioned in [#1817](https://github.com/marcinz606/NegPy/discussions/1817) and want to make sure I carry over the right credits and license notices when packaging NegPy's processing and profiles.
+>
+> I found the Spektrafilm data attribution in `NOTICE.md`, the CC0 sources for the RGB ICC profiles, and the public-domain notice in `RGBScan.icc`. Are there any additional source or license notes for these?
+>
+> - `GrayGamma2.2.icc`, which carries an Apple copyright notice.
+> - `fuji_ca_dpii.npz`, `fuji_ca_hd.npz`, and their related paper constants.
+> - `frontier.npz` and `nikon_scan.npz`. The cool-colors license separates Nikon's tables from its MIT-licensed code, so I wasn't sure which notices apply to the generated LUT.
+> - The E-4070 and H-1-2383 dye data and the directly digitized Kodak paper curves.
+>
+> If there are existing notes or recommended attribution files I missed, pointers would be great. I'd like to preserve NegPy's behavior and credits when reusing these.
 
 ### 17.4 Dependency and divergence policy
 
