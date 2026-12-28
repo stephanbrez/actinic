@@ -329,9 +329,11 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "index.json: %s\n", e.what());
     return 2;
   }
-  std::map<std::string, NpyArray> goldens;
+  // Members are materialized per case below: the real-scan goldens hold ~800 MB
+  // per array, so the archive can never be loaded wholesale.
+  NpzReader goldens;
   std::string npzErr;
-  if (!loadNpz(npzPath, goldens, &npzErr)) {
+  if (!goldens.open(npzPath, &npzErr)) {
     std::fprintf(stderr, "goldens.npz: %s\n", npzErr.c_str());
     return 2;
   }
@@ -383,6 +385,8 @@ int main(int argc, char **argv) {
     bool matrixGoldenPresent = false;
 
     std::vector<float> openLog, unmixed, normalized;
+    // This case's golden members; freed when the case ends.
+    std::map<std::string, NpyArray> caseGoldens;
     if (caseFail.empty()) {
       // Stage chain on the golden input, exactly as normalizeRGBA assembles it.
       const NpyArray *input = nullptr;
@@ -390,16 +394,17 @@ int main(int argc, char **argv) {
       const NpyArray *gUnmixed = nullptr;
       const NpyArray *gNorm = nullptr;
       for (const char *k : {"input", "open_log", "unmixed_log", "normalized"}) {
-        auto it = goldens.find(name + "_" + k);
+        const std::string key = name + "_" + k;
+        NpyArray &arr = caseGoldens[key];
+        if (!goldens.read(key, arr, &npzErr)) {
+          caseFail = std::string("golden array ") + k + ": " + npzErr;
+          break;
+        }
         const NpyArray **slot = k == std::string("input")           ? &input
                                 : k == std::string("open_log")      ? &gOpen
                                 : k == std::string("unmixed_log")   ? &gUnmixed
                                                                     : &gNorm;
-        if (it == goldens.end()) {
-          caseFail = std::string("missing golden array ") + k;
-          break;
-        }
-        *slot = &it->second;
+        *slot = &arr;
       }
       if (caseFail.empty()) {
         size_t n = 1;
@@ -501,10 +506,10 @@ int main(int argc, char **argv) {
     if (name == "edge_values" && caseFail.empty()) {
       body << "      \"edge_values\": [\n";
       for (int px = 0; px < 12; ++px) {
-        const float v = goldens.at("edge_values_input").data[static_cast<size_t>(px) * 3];
-        const float go = goldens.at("edge_values_open_log").data[static_cast<size_t>(px) * 3];
+        const float v = caseGoldens.at("edge_values_input").data[static_cast<size_t>(px) * 3];
+        const float go = caseGoldens.at("edge_values_open_log").data[static_cast<size_t>(px) * 3];
         const float po = openLog[static_cast<size_t>(px) * 3];
-        const float gn = goldens.at("edge_values_normalized").data[static_cast<size_t>(px) * 3];
+        const float gn = caseGoldens.at("edge_values_normalized").data[static_cast<size_t>(px) * 3];
         const float pn = normalized[static_cast<size_t>(px) * 3];
         const bool ok = bitEqualF(po, go) && bitEqualF(pn, gn);
         body << "        {\"pixel\": " << px << ", \"input\": " << num(v)

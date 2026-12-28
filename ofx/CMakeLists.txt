@@ -156,6 +156,12 @@ if(ACTINIC_BUILD_TESTS)
   set_tests_properties(test_normalize PROPERTIES
     ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2;TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
 
+  # npz reader: classic + zip64 archives, stored + deflate members, streaming
+  # NpzReader (the real-scan goldens exceed RAM when loaded wholesale).
+  add_executable(test_npz tests/test_npz.cpp tests/npz.cpp)
+  target_link_libraries(test_npz PRIVATE actinic_test_util ZLIB::ZLIB
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_npz COMMAND test_npz)
   # VAL-PORT-007: window/tile invariance, determinism, render-scale invariance.
   add_executable(test_render_norm tests/test_render_norm.cpp)
   target_link_libraries(test_render_norm PRIVATE actinic_core actinic_test_util

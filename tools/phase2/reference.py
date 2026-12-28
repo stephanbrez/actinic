@@ -15,15 +15,27 @@ Every case uses fixed calibration with non-zero local floors (NegPy treats all-z
 local_floors as uninitialized and would auto-analyze, process/models.py
 is_local_initialized), and `analyze_log_exposure_bounds_from_log` is patched to
 raise for the whole run, so any automatic bounds analysis aborts the tool.
+
+Real-scan mode (--scans DIR, VAL-REF-003): captures local goldens for user-supplied
+linear scans (cache/phase2-scans/) into a gitignored destination
+(cache/phase2-real-goldens/). Per scan and config, NegPy's own automatic analysis
+runs once with the config's crosstalk settings to derive bounds
+(context.metrics['pre_trim_bounds']); those bounds become the golden config's fixed
+local_floors/local_ceils, and the golden run itself re-runs with analysis patched to
+raise. The npz is written member-by-member with zip64 (a 22 MP scan is ~800 MB per
+stage array), stored uncompressed.
 """
 
 import argparse
+import contextlib
 import dataclasses
 import hashlib
 import json
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 PIN = "95003af8f82a1f9e2fc284b3456f0b4cbff2e667"
 
@@ -72,6 +84,43 @@ PORT_INPUTS = (
     "input -> open_log -> unmixed_log -> normalized with the final bounds; "
     "'effective_crosstalk_matrix' is the resolved unmix (null = identity). crosstalk.json holds "
     "the bundled profile data extracted with NegPy's own CrosstalkProfiles parser."
+)
+
+
+LOADER = (
+    "Deterministic scan loader: a single-page RGB uint16 TIFF is read with tifffile "
+    "exactly as stored (page 0, no rotation, no ICC application, no curve) and "
+    "converted to float32 linear transmittance T = uint16 / 65535.0. Any other "
+    "format, bit depth, sample count or page count is rejected with a clear error, "
+    "never converted."
+)
+
+REAL_NO_ANALYSIS_PROOF = (
+    "Per case: the golden run's config asserts is_local_initialized (the analysed "
+    "bounds are copied into local_floors/local_ceils), and "
+    "analyze_log_exposure_bounds_from_log is patched to raise for the golden run "
+    "only, so it aborts if any automatic bounds analysis were attempted. The "
+    "preceding per-config analysis run is the sanctioned bounds source (VAL-REF-003) "
+    "and uses NegPy's real analyze function on the config's unmixed meter grid."
+)
+
+REAL_PORT_INPUTS = PORT_INPUTS
+
+REAL_CONFIGS = (
+    # (suffix, config dict without local bounds; NegPy analyses the bounds)
+    ("xtalk_off", lambda stock: {"crosstalk_strength": 0.0}),
+    (
+        "ektar_trims",
+        lambda stock: dict(
+            crosstalk_strength=0.6,
+            white_point_offset=-0.05,
+            black_point_offset=0.04,
+            white_point_trim_red=0.03,
+            white_point_trim_blue=-0.02,
+            black_point_trim_green=0.02,
+            **stock("Kodak Ektar 100 (approx)"),
+        ),
+    ),
 )
 
 
@@ -415,6 +464,31 @@ def main():
     import negpy.features.exposure.normalization as normalization_module
     from negpy.features.process.models import DEFAULT_CROSSTALK_MATRIX, ProcessConfig, ProcessMode
     from negpy.services.assets.crosstalk import DEFAULT_NAME, CrosstalkProfiles
+
+    if args.scans is not None:
+        import tifffile
+
+        _real_mode(
+            args,
+            revision,
+            SimpleNamespace(
+                np=np,
+                tifffile=tifffile,
+                negpy_core=negpy_core,
+                negpy_file=negpy.__file__,
+                negpy_core_file=negpy_core.__file__,
+                PipelineContext=PipelineContext,
+                ProcessConfig=ProcessConfig,
+                ProcessMode=ProcessMode,
+                NormalizationProcessor=NormalizationProcessor,
+                effective_crosstalk_matrix=effective_crosstalk_matrix,
+                unmix_log_image=unmix_log_image,
+                processor_module=processor_module,
+                normalization_module=normalization_module,
+                CrosstalkProfiles=CrosstalkProfiles,
+            ),
+        )
+        return
 
     def forbid_auto_analysis(*_args, **_kwargs):
         raise AssertionError("automatic bounds analysis ran; fixed-calibration goldens must never analyze")
