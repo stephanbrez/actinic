@@ -124,6 +124,423 @@ REAL_CONFIGS = (
 )
 
 
+def _load_scan(np, tifffile, path: Path):
+    """The documented loader (LOADER): uint16 RGB single-page TIFF -> f32 /65535."""
+    with tifffile.TiffFile(path) as tf:
+        if len(tf.pages) != 1:
+            raise SystemExit(
+                f"{path}: {len(tf.pages)} pages; only single-page scans are supported"
+            )
+        page = tf.pages[0]
+        if page.dtype != np.uint16:
+            raise SystemExit(
+                f"{path}: sample dtype {page.dtype}; only 16-bit (uint16) TIFF scans are supported"
+            )
+        arr = page.asarray()
+    if arr.ndim != 3 or arr.shape[2] != 3:
+        raise SystemExit(
+            f"{path}: shape {tuple(arr.shape)}; only 3-sample RGB scans are supported"
+        )
+    return np.ascontiguousarray(
+        arr.astype(np.float32) / np.float32(65535.0), dtype=np.float32
+    )
+
+
+@contextlib.contextmanager
+def _no_auto_analysis(modules):
+    """Patch analyze_log_exposure_bounds_from_log to raise; restore on exit."""
+    saved = [(m, m.analyze_log_exposure_bounds_from_log) for m in modules]
+
+    def forbid(*_args, **_kwargs):
+        raise AssertionError(
+            "automatic bounds analysis ran; the fixed-calibration golden run must never analyze"
+        )
+
+    for m, _fn in saved:
+        m.analyze_log_exposure_bounds_from_log = forbid
+    try:
+        yield
+    finally:
+        for m, fn in saved:
+            m.analyze_log_exposure_bounds_from_log = fn
+
+
+def _floats(b):
+    return [float(v) for v in b]
+
+
+def _bounds_gap(a, b):
+    return max(abs(x - y) for x, y in zip(a, b))
+
+
+def _real_mode(args, revision, env):
+    """VAL-REF-003: real-scan capture/check. See the module docstring."""
+    np, tifffile = env.np, env.tifffile
+    scans_dir = args.scans
+    if not scans_dir.is_dir():
+        raise SystemExit(
+            f"{scans_dir}: no scans directory; the real-scan leg is blocked on user-supplied scans"
+        )
+    scan_paths = sorted(
+        p for p in scans_dir.iterdir() if p.is_file() and not p.name.startswith(".")
+    )
+    non_tiff = [p for p in scan_paths if p.suffix.lower() not in (".tif", ".tiff")]
+    if non_tiff:
+        raise SystemExit(
+            "unsupported scan format(s), not converting: "
+            + ", ".join(f"{p.name} ({p.suffix or 'no extension'})" for p in non_tiff)
+        )
+    if not scan_paths:
+        raise SystemExit(
+            f"{scans_dir}: no TIFF scans; the real-scan leg is blocked on user-supplied scans"
+        )
+
+    def stock(profile):
+        matrix = env.CrosstalkProfiles.get_matrix(profile)
+        if not matrix:
+            raise SystemExit(f"Bundled crosstalk profile missing: {profile}")
+        return {
+            "crosstalk_profile": profile,
+            "crosstalk_matrix": tuple(float(v) for v in matrix),
+        }
+
+    configs = [(suffix, build(stock)) for suffix, build in REAL_CONFIGS]
+
+    scans_meta = {}
+    loaded = {}
+    for path in scan_paths:
+        data = path.read_bytes()
+        image = _load_scan(np, tifffile, path)
+        scans_meta[path.stem] = {
+            "path": str(path),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "bytes": len(data),
+            "shape": list(image.shape),
+            "dtype": "uint16",
+            "loader": LOADER,
+        }
+        loaded[path.stem] = image
+
+    def capture_case(stem, suffix, cfg_dict):
+        """One scan x config: NegPy analysis for bounds, then the fixed golden run."""
+        name = f"{stem}_{suffix}"
+        image = loaded[stem]
+        # Analysis run: local bounds uninitialized, NegPy's real analyze function
+        # on this config's unmixed meter grid (processor.py analyze_base).
+        analysis_cfg = env.ProcessConfig(**cfg_dict)
+        if analysis_cfg.is_local_initialized:
+            raise SystemExit(
+                f"{name}: analysis config must leave local bounds uninitialized"
+            )
+        context = env.PipelineContext(
+            original_size=image.shape[:2],
+            scale_factor=1.0,
+            process_mode=env.ProcessMode.C41,
+        )
+        env.NormalizationProcessor(analysis_cfg).process(image, context)
+        an_pre = _floats(context.metrics["pre_trim_bounds"].floors)
+        an_pre_c = _floats(context.metrics["pre_trim_bounds"].ceils)
+        an_fin = _floats(context.metrics["final_bounds"].floors)
+        an_fin_c = _floats(context.metrics["final_bounds"].ceils)
+        if not all(np.isfinite(an_pre + an_pre_c + an_fin + an_fin_c)):
+            raise SystemExit(f"{name}: analysis produced non-finite bounds")
+        if all(v == 0.0 for v in an_pre):
+            raise SystemExit(
+                f"{name}: analysis produced all-zero floors; NegPy would re-analyze the golden"
+            )
+
+        # Golden run: the analysed pre-trim bounds become the fixed calibration.
+        config = env.ProcessConfig(
+            **dict(cfg_dict, local_floors=tuple(an_pre), local_ceils=tuple(an_pre_c))
+        )
+        if not config.is_local_initialized:
+            raise SystemExit(f"{name}: fixed config is not local-initialized")
+        with _no_auto_analysis((env.processor_module, env.normalization_module)):
+            context = env.PipelineContext(
+                original_size=image.shape[:2],
+                scale_factor=1.0,
+                process_mode=env.ProcessMode.C41,
+            )
+            normalized = env.NormalizationProcessor(config).process(image, context)
+        unmix = env.effective_crosstalk_matrix(config, context.process_mode)
+        open_log = np.ascontiguousarray(env.negpy_core.log_density_open(image))
+        unmixed = env.unmix_log_image(open_log, unmix)
+        if unmix is None and unmixed is open_log:
+            unmixed = unmixed.copy()
+        pre = context.metrics["pre_trim_bounds"]
+        fin = context.metrics["final_bounds"]
+        # The fixed calibration must reproduce the analysed bounds after the same
+        # trims (f64 vs f32 arithmetic may differ by <= 1 ulp of f32).
+        for got, want in (
+            (pre.floors, an_pre),
+            (pre.ceils, an_pre_c),
+            (fin.floors, an_fin),
+            (fin.ceils, an_fin_c),
+        ):
+            if _bounds_gap(_floats(got), want) > 1e-6:
+                raise SystemExit(
+                    f"{name}: golden bounds diverge from the analysis run: {_bounds_gap(_floats(got), want)}"
+                )
+        record = {
+            "families": ["real-scan"],
+            "scan": stem,
+            "config": json.loads(json.dumps(dataclasses.asdict(config))),
+            "context_process_mode": str(env.ProcessMode.C41),
+            "effective_crosstalk_matrix": None
+            if unmix is None
+            else [[float(v) for v in row] for row in np.asarray(unmix)],
+            "effective_crosstalk_identity": unmix is None,
+            "analysis_floors": an_pre,
+            "analysis_ceils": an_pre_c,
+            "analysis_final_floors": an_fin,
+            "analysis_final_ceils": an_fin_c,
+            "pre_trim_floors": _floats(pre.floors),
+            "pre_trim_ceils": _floats(pre.ceils),
+            "final_floors": _floats(fin.floors),
+            "final_ceils": _floats(fin.ceils),
+            "is_local_initialized": bool(config.is_local_initialized),
+            "no_analysis_ran": True,
+            "reaches": {},
+            "arrays": {},
+        }
+        if suffix == "xtalk_off":
+            reaches = [("strength_0_identity", unmix is None)]
+        else:
+            reaches = [
+                ("unmix_applied", unmix is not None),
+                (
+                    "trims_shift_final",
+                    record["final_floors"] != record["analysis_floors"],
+                ),
+            ]
+        for label, ok in reaches:
+            if not ok:
+                raise SystemExit(
+                    f"{name}: does not reach the intended code path: {label}"
+                )
+            record["reaches"][label] = True
+        arrays = {
+            "input": image,
+            "open_log": open_log,
+            "unmixed_log": unmixed,
+            "normalized": normalized,
+        }
+        for arr_name, arr in arrays.items():
+            if arr_name != "input" and not np.isfinite(arr).all():
+                raise SystemExit(f"{name}: non-finite {arr_name}")
+            record["arrays"][arr_name] = {
+                "shape": list(arr.shape),
+                "dtype": str(arr.dtype),
+                "sha256": hashlib.sha256(
+                    np.ascontiguousarray(arr).tobytes()
+                ).hexdigest(),
+            }
+        return name, record, arrays
+
+    def capture_all():
+        for stem in scans_meta:
+            for suffix, cfg_dict in configs:
+                yield capture_case(stem, suffix, cfg_dict)
+
+    expected_names = [
+        f"{stem}_{suffix}" for stem in scans_meta for suffix, _ in configs
+    ]
+
+    if args.capture:
+        destination = args.destination
+        destination.mkdir(parents=True, exist_ok=True)
+        records = {}
+        with zipfile.ZipFile(
+            destination / "goldens.npz",
+            "w",
+            compression=zipfile.ZIP_STORED,
+            allowZip64=True,
+        ) as zf:
+            for name, record, arrays in capture_all():
+                records[name] = record
+                for arr_name in ("input", "open_log", "unmixed_log", "normalized"):
+                    key = f"{name}_{arr_name}"
+                    with zf.open(key + ".npy", "w", force_zip64=True) as fid:
+                        np.lib.format.write_array(
+                            fid, arrays[arr_name], allow_pickle=False
+                        )
+                    del arrays[arr_name]
+        index = _real_index(revision, env, scans_meta, records)
+        (destination / "index.json").write_text(json.dumps(index, indent=2) + "\n")
+        capture_log = {
+            "mode": "real-scans",
+            "negpy_commit": revision,
+            "scans": scans_meta,
+            "cases": [
+                {
+                    "case": f"{stem}_{suffix}",
+                    "scan": stem,
+                    "config_name": suffix,
+                    "analysis_bounds": {
+                        "floors": record["analysis_floors"],
+                        "ceils": record["analysis_ceils"],
+                    },
+                    "analysis_final_bounds": {
+                        "floors": record["analysis_final_floors"],
+                        "ceils": record["analysis_final_ceils"],
+                    },
+                    "golden_bounds": {
+                        "pre_trim_floors": record["pre_trim_floors"],
+                        "pre_trim_ceils": record["pre_trim_ceils"],
+                        "final_floors": record["final_floors"],
+                        "final_ceils": record["final_ceils"],
+                    },
+                    "no_analysis_ran": record["no_analysis_ran"],
+                }
+                for stem in scans_meta
+                for suffix, _cfg in configs
+                for record in (records[f"{stem}_{suffix}"],)
+            ],
+        }
+        (destination / "capture_log.json").write_text(
+            json.dumps(capture_log, indent=2) + "\n"
+        )
+        print(
+            json.dumps(
+                {"status": "captured", "scans": len(scans_meta), "cases": len(records)}
+            )
+        )
+        return
+
+    # --check: recompute from the scans and compare; never writes.
+    stored_index = json.loads((args.destination / "index.json").read_text())
+    failures = []
+    for key in (
+        "negpy_commit",
+        "tolerance",
+        "provenance",
+        "no_analysis_proof",
+        "port_inputs",
+        "mode",
+        "loader",
+        "scans",
+    ):
+        if stored_index.get(key) != _real_index(revision, env, scans_meta, {})[key]:
+            failures.append(f"index metadata differs: {key}")
+    stored_cases = stored_index.get("cases", {})
+    if sorted(stored_cases) != sorted(expected_names):
+        failures.append(
+            f"case set differs: missing {sorted(set(expected_names) - set(stored_cases))}, "
+            f"extra {sorted(set(stored_cases) - set(expected_names))}"
+        )
+    stored = np.load(args.destination / "goldens.npz", allow_pickle=False)
+    errors = {}
+    for name, record, arrays in capture_all():
+        stored_record = stored_cases.get(name)
+        if stored_record is None:
+            continue
+        for key in (
+            "families",
+            "scan",
+            "config",
+            "context_process_mode",
+            "effective_crosstalk_identity",
+            "is_local_initialized",
+            "no_analysis_ran",
+            "reaches",
+            "analysis_floors",
+            "analysis_ceils",
+            "analysis_final_floors",
+            "analysis_final_ceils",
+        ):
+            if stored_record.get(key) != record[key]:
+                failures.append(f"{name}: index field differs: {key}")
+        if (
+            stored_record.get("effective_crosstalk_matrix")
+            != record["effective_crosstalk_matrix"]
+        ):
+            failures.append(f"{name}: effective crosstalk matrix differs")
+        for key in ("pre_trim_floors", "pre_trim_ceils", "final_floors", "final_ceils"):
+            if _bounds_gap(stored_record[key], record[key]) > 1e-9:
+                failures.append(f"{name}: {key} differs")
+        for arr_name in record["arrays"]:
+            key = f"{name}_{arr_name}"
+            fresh = arrays.pop(arr_name)
+            if key not in stored:
+                failures.append(f"{key}: missing from stored goldens")
+                continue
+            have = stored[key]
+            if have.shape != fresh.shape or have.dtype != fresh.dtype:
+                failures.append(
+                    f"{key}: shape/dtype differs: {have.shape}/{have.dtype}"
+                )
+                continue
+            if not np.array_equal(np.isnan(have), np.isnan(fresh)):
+                failures.append(f"{key}: NaN positions differ")
+            if not np.allclose(
+                fresh,
+                have,
+                atol=TOLERANCE["abs"],
+                rtol=TOLERANCE["rel"],
+                equal_nan=True,
+            ):
+                failures.append(f"{key}: values exceed tolerance")
+            with np.errstate(invalid="ignore"):
+                delta = np.abs(fresh.astype(np.float64) - have)
+            finite = delta[np.isfinite(delta)]
+            errors[key] = {
+                "max": float(finite.max()) if finite.size else 0.0,
+                "p99": float(np.percentile(finite, 99)) if finite.size else 0.0,
+            }
+        del arrays
+    if failures:
+        print(json.dumps({"status": "failed", "failures": failures}, indent=2))
+        raise SystemExit(1)
+    worst = max((e["max"] for e in errors.values()), default=0.0)
+    print(
+        json.dumps(
+            {
+                "status": "passed",
+                "scans": len(scans_meta),
+                "cases": len(expected_names),
+                "keys": len(errors),
+                "max_error": worst,
+                "errors": errors,
+            }
+        )
+    )
+
+
+def _real_index(revision, env, scans_meta, records):
+    return {
+        "negpy_commit": revision,
+        "negpy_package": str(Path(env.negpy_file).resolve()),
+        "negpy_core": str(Path(env.negpy_core_file).resolve()),
+        "numpy": env.np.__version__,
+        "tool": "tools/phase2/reference.py",
+        "mode": "real-scans",
+        "loader": LOADER,
+        "scans": scans_meta,
+        "tolerance": TOLERANCE,
+        "provenance": {
+            "input": LOADER,
+            "analysis_bounds": "NegPy's own automatic bounds analysis, run once per scan x config with "
+            "the config's crosstalk settings and uninitialized local bounds: processor.py analyze_base calls "
+            "analyze_log_exposure_bounds_from_log on the config's unmixed, buffer-cropped, block-median "
+            "prefiltered meter grid; the captured context.metrics['pre_trim_bounds'] becomes the golden "
+            "config's local_floors/local_ceils (numeric values also recorded per case as analysis_floors/"
+            "analysis_ceils).",
+            "open_log": PROVENANCE["open_log"],
+            "unmixed_log": PROVENANCE["unmixed_log"],
+            "normalized": PROVENANCE["normalized"],
+            "pre_trim_bounds": PROVENANCE["pre_trim_bounds"],
+            "final_bounds": PROVENANCE["final_bounds"],
+            "effective_crosstalk_matrix": PROVENANCE["effective_crosstalk_matrix"],
+            "no_analysis": "analyze_log_exposure_bounds_from_log is patched to raise around each fixed-"
+            "calibration golden run (capture and check); the per-config analysis run that derives the bounds "
+            "uses NegPy's real analyze function.",
+        },
+        "no_analysis_proof": REAL_NO_ANALYSIS_PROOF,
+        "port_inputs": REAL_PORT_INPUTS,
+        "cases": records,
+    }
+
+
 def _pin_guard(source: Path) -> str:
     revision = subprocess.check_output(
         ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
@@ -150,7 +567,9 @@ def _edge_presence(np, img):
         "negative": bool((flat < 0).any()),
         "tiny_1e-8": bool((flat == np.float32(1e-8)).any()),
         "one": bool((flat == 1.0).any()),
-        "above_one_1.2_4.0": bool((flat == np.float32(1.2)).any() and (flat == np.float32(4.0)).any()),
+        "above_one_1.2_4.0": bool(
+            (flat == np.float32(1.2)).any() and (flat == np.float32(4.0)).any()
+        ),
         "nan": bool(np.isnan(flat).any()),
         "pos_inf": bool(np.isposinf(flat).any()),
         "neg_inf": bool(np.isneginf(flat).any()),
@@ -165,10 +584,18 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
     dense = np.empty((16, 16, 3), np.float32)
     for i, t in enumerate([1e-6, 1e-5, 3e-6, 1e-5, 2e-6, 5e-6, 1e-6, 4e-6]):
         dense[i, :, :] = t
-    for j, c in enumerate([
-        (1.0, 0.001, 0.02), (0.02, 0.9, 1e-4), (1e-3, 0.02, 0.8), (0.9, 0.02, 1e-3),
-        (0.001, 0.8, 0.03), (0.03, 1e-3, 0.85), (0.7, 0.9, 0.001), (0.001, 0.05, 0.9),
-    ]):
+    for j, c in enumerate(
+        [
+            (1.0, 0.001, 0.02),
+            (0.02, 0.9, 1e-4),
+            (1e-3, 0.02, 0.8),
+            (0.9, 0.02, 1e-3),
+            (0.001, 0.8, 0.03),
+            (0.03, 1e-3, 0.85),
+            (0.7, 0.9, 0.001),
+            (0.001, 0.05, 0.9),
+        ]
+    ):
         dense[8 + j, :, :] = c
 
     film_base = np.empty((16, 16, 3), np.float32)
@@ -183,7 +610,9 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
 
     edge = np.zeros((8, 8, 3), np.float32)
     flat = edge.reshape(-1, 3)
-    for i, v in enumerate([0.0, -0.1, 1e-8, 1.0, 1.2, 4.0, np.nan, np.inf, -np.inf, 0.99, 1e-6, 0.5]):
+    for i, v in enumerate(
+        [0.0, -0.1, 1e-8, 1.0, 1.2, 4.0, np.nan, np.inf, -np.inf, 0.99, 1e-6, 0.5]
+    ):
         flat[i, :] = v
     flat[12:, :] = np.geomspace(0.001, 1.0, len(flat) - 12, dtype=np.float32)[:, None]
     edge = np.ascontiguousarray(edge, dtype=np.float32)
@@ -192,7 +621,9 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
         matrix = CrosstalkProfiles.get_matrix(profile)
         if not matrix:
             raise SystemExit(f"Bundled crosstalk profile missing: {profile}")
-        return dict(crosstalk_profile=profile, crosstalk_matrix=tuple(float(v) for v in matrix))
+        return dict(
+            crosstalk_profile=profile, crosstalk_matrix=tuple(float(v) for v in matrix)
+        )
 
     ektar = stock("Kodak Ektar 100 (approx)")
     pro400h = stock("Fujicolor Pro 400H (approx)")
@@ -231,8 +662,14 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
             "image": film_base,
             "config": dict(base),
             "expect": [
-                ("film_base_uniform", lambda r: float(np.ptp(r["input"][4:12, 4:12])) == 0.0),
-                ("film_base_high_T", lambda r: float(r["input"][4:12, 4:12].min()) > 0.9),
+                (
+                    "film_base_uniform",
+                    lambda r: float(np.ptp(r["input"][4:12, 4:12])) == 0.0,
+                ),
+                (
+                    "film_base_high_T",
+                    lambda r: float(r["input"][4:12, 4:12].min()) > 0.9,
+                ),
             ],
         },
         {
@@ -241,7 +678,13 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
             "image": near_clip,
             "config": dict(base),
             "expect": [
-                ("near_clip_range", lambda r: float(r["input"].min()) >= 0.99 and float(r["input"].max()) <= 1.0),
+                (
+                    "near_clip_range",
+                    lambda r: (
+                        float(r["input"].min()) >= 0.99
+                        and float(r["input"].max()) <= 1.0
+                    ),
+                ),
             ],
         },
         {
@@ -278,8 +721,14 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
             "image": ramp64,
             "config": dict(base, manual_dmin=dmin),
             "expect": [
-                ("manual_dmin_replaces_ceils", lambda r: tuple(r["fin_ceils"]) == tuple(float(v) for v in dmin)),
-                ("floors_from_local", lambda r: tuple(r["fin_floors"]) == tuple(base["local_floors"])),
+                (
+                    "manual_dmin_replaces_ceils",
+                    lambda r: tuple(r["fin_ceils"]) == tuple(float(v) for v in dmin),
+                ),
+                (
+                    "floors_from_local",
+                    lambda r: tuple(r["fin_floors"]) == tuple(base["local_floors"]),
+                ),
             ],
         },
         {
@@ -288,8 +737,14 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
             "image": ramp64,
             "config": dict(base, manual_dmax=dmax),
             "expect": [
-                ("manual_dmax_replaces_floors", lambda r: tuple(r["fin_floors"]) == tuple(float(v) for v in dmax)),
-                ("ceils_from_local", lambda r: tuple(r["fin_ceils"]) == tuple(base["local_ceils"])),
+                (
+                    "manual_dmax_replaces_floors",
+                    lambda r: tuple(r["fin_floors"]) == tuple(float(v) for v in dmax),
+                ),
+                (
+                    "ceils_from_local",
+                    lambda r: tuple(r["fin_ceils"]) == tuple(base["local_ceils"]),
+                ),
             ],
         },
         {
@@ -344,7 +799,10 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
             "config": dict(base, crosstalk_strength=1.0, **ektar),
             "expect": [
                 ("unmix_applied", lambda r: r["unmix"] is not None),
-                ("stock_matrix_baked", lambda r: r["config"]["crosstalk_matrix"] is not None),
+                (
+                    "stock_matrix_baked",
+                    lambda r: r["config"]["crosstalk_matrix"] is not None,
+                ),
             ],
         },
         {
@@ -374,11 +832,16 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
             "image": ramp64,
             # process_mode is set directly: with_process_mode would zero the local bounds and
             # trigger auto-analysis (process/models.py with_process_mode -> invalidate_local_bounds).
-            "config": dict(base, process_mode=ProcessMode.BW, crosstalk_strength=1.0, **ektar),
+            "config": dict(
+                base, process_mode=ProcessMode.BW, crosstalk_strength=1.0, **ektar
+            ),
             "mode": ProcessMode.BW,
             "expect": [
                 ("bw_gated_identity", lambda r: r["unmix"] is None),
-                ("strength_positive", lambda r: float(r["config"]["crosstalk_strength"]) > 0.0),
+                (
+                    "strength_positive",
+                    lambda r: float(r["config"]["crosstalk_strength"]) > 0.0,
+                ),
                 ("mode_bw", lambda r: r["config"]["process_mode"] == "B&W Negative"),
             ],
         },
@@ -398,12 +861,18 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
             "expect": [
                 (
                     "span_below_1e-6_f32",
-                    lambda r: abs(
-                        float(np.float32(r["fin_ceils"][0])) - float(np.float32(r["fin_floors"][0]))
-                    )
-                    < 1e-6,
+                    lambda r: (
+                        abs(
+                            float(np.float32(r["fin_ceils"][0]))
+                            - float(np.float32(r["fin_floors"][0]))
+                        )
+                        < 1e-6
+                    ),
                 ),
-                ("guard_denominator_used", lambda r: abs(float(r["normalized"].min())) > 1e3),
+                (
+                    "guard_denominator_used",
+                    lambda r: abs(float(r["normalized"].min())) > 1e3,
+                ),
             ],
         },
         {
@@ -412,15 +881,23 @@ def _build_cases(np, ProcessMode, CrosstalkProfiles, default_name):
             "image": ramp64,
             "config": dict(local_floors=(0.7, 0.7, 0.7), local_ceils=(0.7, 0.7, 0.7)),
             "expect": [
-                ("span_exactly_zero", lambda r: r["fin_ceils"][0] == r["fin_floors"][0]),
-                ("guard_denominator_used", lambda r: abs(float(r["normalized"].min())) > 1e3),
+                (
+                    "span_exactly_zero",
+                    lambda r: r["fin_ceils"][0] == r["fin_floors"][0],
+                ),
+                (
+                    "guard_denominator_used",
+                    lambda r: abs(float(r["normalized"].min())) > 1e3,
+                ),
             ],
         },
         {
             "name": "beyond_unit",
             "families": ["10-beyond-unit"],
             "image": np.array([[[1e-6, 4.0, 0.5], [2.0, 1e-6, 0.5]]], np.float32),
-            "config": dict(local_floors=(-2.0, -2.0, -2.0), local_ceils=(0.0, 0.0, 0.0)),
+            "config": dict(
+                local_floors=(-2.0, -2.0, -2.0), local_ceils=(0.0, 0.0, 0.0)
+            ),
             "expect": [
                 ("normalized_above_1", lambda r: float(r["normalized"].max()) > 1.0),
                 ("normalized_below_0", lambda r: float(r["normalized"].min()) < 0.0),
@@ -437,9 +914,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path, help="pinned NegPy checkout")
     parser.add_argument("destination", type=Path, help="golden fixture directory")
+    parser.add_argument(
+        "--scans",
+        type=Path,
+        default=None,
+        help="real-scan mode: directory of user-supplied scans",
+    )
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--capture", action="store_true", help="capture goldens (writes files)")
-    group.add_argument("--check", action="store_true", help="recompute and compare; never writes")
+    group.add_argument(
+        "--capture", action="store_true", help="capture goldens (writes files)"
+    )
+    group.add_argument(
+        "--check", action="store_true", help="recompute and compare; never writes"
+    )
     args = parser.parse_args()
 
     source = args.source.resolve()
@@ -451,7 +938,9 @@ def main():
     import negpy_core
 
     if Path(negpy.__file__).resolve() != (source / "negpy" / "__init__.py").resolve():
-        raise SystemExit(f"negpy imports from {negpy.__file__}, not the pinned checkout")
+        raise SystemExit(
+            f"negpy imports from {negpy.__file__}, not the pinned checkout"
+        )
 
     from negpy.domain.interfaces import PipelineContext
     from negpy.domain.migrations import CROSSTALK_PROFILE_RENAMES
@@ -462,7 +951,11 @@ def main():
     from negpy.features.exposure.processor import NormalizationProcessor
     import negpy.features.exposure.processor as processor_module
     import negpy.features.exposure.normalization as normalization_module
-    from negpy.features.process.models import DEFAULT_CROSSTALK_MATRIX, ProcessConfig, ProcessMode
+    from negpy.features.process.models import (
+        DEFAULT_CROSSTALK_MATRIX,
+        ProcessConfig,
+        ProcessMode,
+    )
     from negpy.services.assets.crosstalk import DEFAULT_NAME, CrosstalkProfiles
 
     if args.scans is not None:
@@ -491,7 +984,9 @@ def main():
         return
 
     def forbid_auto_analysis(*_args, **_kwargs):
-        raise AssertionError("automatic bounds analysis ran; fixed-calibration goldens must never analyze")
+        raise AssertionError(
+            "automatic bounds analysis ran; fixed-calibration goldens must never analyze"
+        )
 
     processor_module.analyze_log_exposure_bounds_from_log = forbid_auto_analysis
     normalization_module.analyze_log_exposure_bounds_from_log = forbid_auto_analysis
@@ -503,7 +998,9 @@ def main():
     for case in cases:
         config = ProcessConfig(**case["config"])
         if not config.is_local_initialized:
-            raise SystemExit(f"{case['name']}: local_floors all zero; NegPy would auto-analyze")
+            raise SystemExit(
+                f"{case['name']}: local_floors all zero; NegPy would auto-analyze"
+            )
         image = np.ascontiguousarray(case["image"], dtype=np.float32)
         context = PipelineContext(
             original_size=image.shape[:2], scale_factor=1.0, process_mode=case["mode"]
@@ -545,7 +1042,9 @@ def main():
             record["arrays"][name] = {
                 "shape": list(arr.shape),
                 "dtype": str(arr.dtype),
-                "sha256": hashlib.sha256(np.ascontiguousarray(arr).tobytes()).hexdigest(),
+                "sha256": hashlib.sha256(
+                    np.ascontiguousarray(arr).tobytes()
+                ).hexdigest(),
             }
             arrays[f"{case['name']}_{name}"] = arr
         rec = {
@@ -560,7 +1059,9 @@ def main():
         }
         for label, ok in case["expect"]:
             if not ok(rec):
-                raise SystemExit(f"{case['name']}: does not reach the intended code path: {label}")
+                raise SystemExit(
+                    f"{case['name']}: does not reach the intended code path: {label}"
+                )
             record["reaches"][label] = True
         records[case["name"]] = record
 
@@ -599,12 +1100,27 @@ def main():
         destination.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(destination / "goldens.npz", **arrays)
         (destination / "index.json").write_text(json.dumps(index, indent=2) + "\n")
-        (destination / "crosstalk.json").write_text(json.dumps(crosstalk_data, indent=2) + "\n")
+        (destination / "crosstalk.json").write_text(
+            json.dumps(crosstalk_data, indent=2) + "\n"
+        )
         sizes = {
             p.name: p.stat().st_size
-            for p in (destination / "goldens.npz", destination / "index.json", destination / "crosstalk.json")
+            for p in (
+                destination / "goldens.npz",
+                destination / "index.json",
+                destination / "crosstalk.json",
+            )
         }
-        print(json.dumps({"status": "captured", "cases": len(cases), "arrays": len(arrays), "sizes": sizes}))
+        print(
+            json.dumps(
+                {
+                    "status": "captured",
+                    "cases": len(cases),
+                    "arrays": len(arrays),
+                    "sizes": sizes,
+                }
+            )
+        )
         return
 
     # --check: recompute and compare; never writes.
@@ -613,8 +1129,16 @@ def main():
     stored_index = json.loads((args.destination / "index.json").read_text())
     stored_crosstalk = json.loads((args.destination / "crosstalk.json").read_text())
     if stored_crosstalk != crosstalk_data:
-        failures.append("crosstalk.json differs from the recomputed bundled-profile data")
-    for key in ("negpy_commit", "tolerance", "provenance", "no_analysis_proof", "port_inputs"):
+        failures.append(
+            "crosstalk.json differs from the recomputed bundled-profile data"
+        )
+    for key in (
+        "negpy_commit",
+        "tolerance",
+        "provenance",
+        "no_analysis_proof",
+        "port_inputs",
+    ):
         if stored_index.get(key) != index[key]:
             failures.append(f"index metadata differs: {key}")
     stored = np.load(args.destination / "goldens.npz", allow_pickle=False)
@@ -634,7 +1158,9 @@ def main():
         b = np.where(both_nan, 0.0, b)
         delta = np.abs(a - b)
         denom = np.maximum(np.abs(a), np.abs(b))
-        ok = (delta <= TOLERANCE["abs"]) | (delta / np.maximum(denom, 1e-300) <= TOLERANCE["rel"])
+        ok = (delta <= TOLERANCE["abs"]) | (
+            delta / np.maximum(denom, 1e-300) <= TOLERANCE["rel"]
+        )
         return 0.0 if bool(ok.all()) else float(delta[~ok].max())
 
     for case in cases:
@@ -644,11 +1170,21 @@ def main():
         if stored_record is None:
             failures.append(f"{name}: missing from index.json")
             continue
-        for key in ("families", "config", "context_process_mode", "effective_crosstalk_identity",
-                    "is_local_initialized", "no_analysis_ran", "reaches"):
+        for key in (
+            "families",
+            "config",
+            "context_process_mode",
+            "effective_crosstalk_identity",
+            "is_local_initialized",
+            "no_analysis_ran",
+            "reaches",
+        ):
             if stored_record.get(key) != record[key]:
                 failures.append(f"{name}: index field differs: {key}")
-        if stored_record.get("effective_crosstalk_matrix") != record["effective_crosstalk_matrix"]:
+        if (
+            stored_record.get("effective_crosstalk_matrix")
+            != record["effective_crosstalk_matrix"]
+        ):
             failures.append(f"{name}: effective crosstalk matrix differs")
         for key in ("pre_trim_floors", "pre_trim_ceils", "final_floors", "final_ceils"):
             err = max_err(stored_record[key], record[key])
@@ -661,13 +1197,23 @@ def main():
             fresh = arrays[key]
             have = stored[key]
             if have.shape != fresh.shape or have.dtype != fresh.dtype:
-                failures.append(f"{key}: shape/dtype differs: {have.shape}/{have.dtype}")
+                failures.append(
+                    f"{key}: shape/dtype differs: {have.shape}/{have.dtype}"
+                )
                 continue
             if not np.array_equal(np.isnan(have), np.isnan(fresh)):
                 failures.append(f"{key}: NaN positions differ")
-            if not np.allclose(fresh, have, atol=TOLERANCE["abs"], rtol=TOLERANCE["rel"], equal_nan=True):
+            if not np.allclose(
+                fresh,
+                have,
+                atol=TOLERANCE["abs"],
+                rtol=TOLERANCE["rel"],
+                equal_nan=True,
+            ):
                 failures.append(f"{key}: values exceed tolerance")
-            with np.errstate(invalid="ignore"):  # +inf entries: inf - inf is NaN, positions already compared
+            with np.errstate(
+                invalid="ignore"
+            ):  # +inf entries: inf - inf is NaN, positions already compared
                 delta = np.abs(fresh.astype(np.float64) - have)
             finite = delta[np.isfinite(delta)]
             errors[key] = {
@@ -679,7 +1225,17 @@ def main():
         print(json.dumps({"status": "failed", "failures": failures}, indent=2))
         raise SystemExit(1)
     worst = max((e["max"] for e in errors.values()), default=0.0)
-    print(json.dumps({"status": "passed", "cases": len(cases), "keys": len(errors), "max_error": worst, "errors": errors}))
+    print(
+        json.dumps(
+            {
+                "status": "passed",
+                "cases": len(cases),
+                "keys": len(errors),
+                "max_error": worst,
+                "errors": errors,
+            }
+        )
+    )
 
 
 if __name__ == "__main__":
