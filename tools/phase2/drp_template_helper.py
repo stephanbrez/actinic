@@ -7,12 +7,20 @@
 
 `create` is the user-facing command: it launches Resolve (GUI), builds the
 template project (fixed unmanaged settings, the Phase 2 host fixture clip,
-Actinic Develop attached, layout from the resolution probe), saves it, prints
-the exact committed calibration path plus the <= 6 GUI steps, waits until the
-user pressed Import (detected through the plugin log), exports one preview
-frame to bind the render-logged param-schema version and calibration sha256,
-exports the project to cache/phase2-host/<name>.drp, records the template
-manifest, and quits the Resolve instance it launched.
+Actinic Develop attached, layout from the resolution probe), prints the exact
+committed calibration path plus the <= 6 GUI steps, waits until the user
+pressed Import (detected through the plugin log), quits that session, and then
+binds and exports from a FRESH session: the OFX param values reach the
+project model only when the importing session ends — a same-session
+ExportProject writes a truncated effect blob and every later re-import of the
+.drp renders uncalibrated (found 2026-12-28, VAL-HOST-002). The fresh session
+exports one preview frame to bind the render-logged param-schema version and
+calibration sha256, exports the project to cache/phase2-host/<name>.drp,
+records the template manifest, and quits.
+
+`re-export` re-runs only the fresh-session bind+export for a template project
+that already exists in the local database (recovery for a .drp that was
+exported before the param flush; no GUI steps needed).
 
 `dry-run` performs the identical scripted setup headlessly (-nogui, GUI
 fallback), does NOT perform any user GUI step, exports the uncalibrated
@@ -20,7 +28,9 @@ project to cache/phase2-host/<name>-dryrun.drp (the verify-command refusal
 demo target) and quits.
 
 Usage:
-  uv run tools/phase2/drp_template_helper.py create [--name NAME] [--connect]
+  uv run tools/phase2/drp_template_helper.py create [--name NAME]
+  uv run tools/phase2/drp_template_helper.py re-export [--name NAME]
+                                                       [--project NAME]
   uv run tools/phase2/drp_template_helper.py dry-run [--name NAME]
                                                      [--skip-headless]
 """
@@ -31,6 +41,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -41,6 +52,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "phase1"))
 
 from resolve_smoke import (  # noqa: E402
+    PLUGIN_LOG,
     connect,
     export_frame,
     launch_resolve,
@@ -206,6 +218,97 @@ def setup_project(resolve: Any, project_name: str, layout: str) -> dict[str, Any
     }
 
 
+def quit_resolve_safely(resolve: Any, proc: Any) -> None:
+    try:
+        resolve.Quit()
+        time.sleep(3)
+    except Exception:
+        pass
+    if proc is not None:
+        stop_resolve(proc)
+
+
+def launch_gui(log_path: Path) -> tuple[Any, Any]:
+    """Launch GUI Resolve (the only mode that connects on this host)."""
+    no_other_resolve()
+    os.environ.update(resolve_env())
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    proc = launch_resolve("gui", log_path)
+    resolve, status = connect(240.0)
+    if resolve is None:
+        stop_resolve(proc)
+        raise SystemExit(f"Resolve GUI did not become scriptable ({status}); see {log_path}")
+    return resolve, proc
+
+
+def find_template_item(resolve: Any, project_name: str) -> tuple[Any, Any, Any]:
+    """Load the template project and return (pm, project, main-timeline item)."""
+    pm = resolve.GetProjectManager()
+    project = pm.LoadProject(project_name)
+    if project is None:
+        raise SystemExit(f"LoadProject({project_name!r}) returned None")
+    resolve.OpenPage("edit")
+    time.sleep(2)
+    for idx in range(1, 33):
+        tl = project.GetTimelineByIndex(idx)
+        if tl is None:
+            break
+        if tl.GetName() == TIMELINE:
+            items = tl.GetItemListInTrack("video", 1)
+            if items:
+                return pm, project, items[0]
+    raise SystemExit(f"template project {project_name!r} has no '{TIMELINE}' timeline item")
+
+
+def bind_and_export(
+    resolve: Any, project_name: str, name: str, drp_path: Path,
+    cal_sha: str, layout_info: dict[str, Any],
+) -> dict[str, Any]:
+    """Fresh-session binding: preview render, .drp export, manifest.
+
+    Must run in a session that did NOT perform the Import (see module
+    docstring): the param snapshot reaches the project model only when the
+    importing session ends.
+    """
+    prebind = OUT_DIR / f"{name}-prebind-plugin-log.json"
+    if PLUGIN_LOG.exists():
+        shutil.move(str(PLUGIN_LOG), str(prebind))
+    pm, _project, item = find_template_item(resolve, project_name)
+    effects = [(e.GetInfo() or {}).get("id") for e in (item.GetEffects("ofx") or [])]
+    if not effects:
+        raise SystemExit(f"{project_name!r} carries no OFX effect; run create and press Import first")
+    preview = OUT_DIR / f"{name}-preview.tif"
+    res = export_frame(item, preview)
+    if not preview.exists():
+        raise SystemExit(f"preview export failed: {res}")
+    render = last_render_line()
+    if render.get("provSha256") != cal_sha:
+        raise SystemExit(
+            f"render-logged provSha256 {render.get('provSha256')} != committed calibration sha {cal_sha}"
+        )
+    if render.get("calibrated") is not True:
+        raise SystemExit(
+            "render log says calibrated=false in the fresh session; the calibration did not persist"
+        )
+    print(
+        f"render binding: build={render.get('build')} paramSchema={render.get('paramSchema')} "
+        f"provSha256={render.get('provSha256')}"
+    )
+    return finish_and_export(
+        {"pm": pm, "projectName": project_name},
+        name,
+        drp_path,
+        {
+            "calibration": {"path": str(CALIBRATION), "sha256": cal_sha},
+            "paramSchemaVersion": render.get("paramSchema"),
+            "renderLog": render,
+            "calibrated": True,
+            "layout": layout_info["layout"],
+            "probe": layout_info.get("probe"),
+        },
+    )
+
+
 def gui_steps(cal_path: Path) -> str:
     return "\n".join(
         [
@@ -295,62 +398,70 @@ def cmd_create(args: argparse.Namespace) -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     if not CALIBRATION.exists() or not FIXTURE.exists():
         raise SystemExit("committed host fixture/calibration missing (fixtures/phase2/host/)")
+    if args.connect:
+        raise SystemExit(
+            "--connect is not supported by the two-session create flow: the export "
+            "session must be a fresh Resolve process; let the helper launch its own"
+        )
     cal_sha = sha256_of(CALIBRATION)
     layout_info = latest_probe_layout()
     print(f"calibration path to paste: {CALIBRATION}")
     print(f"layout: {layout_info['layout']} (probe: {layout_info.get('probe')})")
+    project_name = f"actinic-p2-template-{name}"
 
+    # Session 1: scripted setup + the user's Import. The param values live on
+    # the plugin instance only; they reach the project model when the session
+    # ends (a same-session ExportProject loses them — see bind_and_export).
     log_path = EVIDENCE / f"template-{name}-gui-launch.log.txt"
     resolve, proc, how = connect_or_launch(args, log_path)
     print(f"resolve: {how}")
     try:
-        setup = setup_project(resolve, f"actinic-p2-template-{name}", layout_info["layout"])
-        setup["pm"] = resolve.GetProjectManager()
+        setup_project(resolve, project_name, layout_info["layout"])
         print(gui_steps(CALIBRATION))
         import_line = poll_import(CALIBRATION, cal_sha, log_path)
         print(f"import detected: sha256={import_line.get('sha256')}")
-
-        preview = OUT_DIR / f"{name}-preview.tif"
-        res = export_frame(setup["item"], preview)
-        if not preview.exists():
-            raise SystemExit(f"preview export failed: {res}")
-        render = last_render_line()
-        if render.get("provSha256") != cal_sha:
-            raise SystemExit(
-                f"render-logged provSha256 {render.get('provSha256')} != committed calibration sha {cal_sha}"
-            )
-        if render.get("calibrated") is not True:
-            raise SystemExit("render log says calibrated=false after Import; template unusable")
-        print(
-            f"render binding: build={render.get('build')} paramSchema={render.get('paramSchema')} "
-            f"provSha256={render.get('provSha256')}"
-        )
-
-        manifest = finish_and_export(
-            setup,
-            name,
-            drp_path,
-            {
-                "calibration": {"path": str(CALIBRATION), "sha256": cal_sha},
-                "paramSchemaVersion": render.get("paramSchema"),
-                "renderLog": render,
-                "calibrated": True,
-                "layout": layout_info["layout"],
-                "probe": layout_info.get("probe"),
-            },
-        )
-        print(f"template ready: {drp_path}")
-        print(f"manifest: {manifest['drp'].replace('.drp', '.manifest.json')}")
-        print(f"next: uv run tools/phase2/verify_template.py {drp_path}")
-        return 0
     finally:
-        try:
-            resolve.Quit()
-            time.sleep(3)
-        except Exception:
-            pass
-        if proc is not None:
-            stop_resolve(proc)
+        quit_resolve_safely(resolve, proc)
+
+    # Session 2: bind + export from the persisted project (no user steps).
+    export_log = EVIDENCE / f"template-{name}-export-launch.log.txt"
+    resolve, proc = launch_gui(export_log)
+    print("resolve: launched-fresh (bind + export session)")
+    try:
+        manifest = bind_and_export(resolve, project_name, name, drp_path, cal_sha, layout_info)
+    finally:
+        quit_resolve_safely(resolve, proc)
+    print(f"template ready: {drp_path}")
+    print(f"manifest: {manifest['drp'].replace('.drp', '.manifest.json')}")
+    print(f"next: uv run tools/phase2/verify_template.py {drp_path}")
+    return 0
+
+
+def cmd_re_export(args: argparse.Namespace) -> int:
+    """Re-export a template project that already exists in the local DB.
+
+    Recovery for a .drp exported before the param flush (all re-imports
+    rendered uncalibrated): the user's Import lives in the DB project, so the
+    fresh-session bind+export needs no GUI steps.
+    """
+    name = args.name
+    drp_path = OUT_DIR / f"{name}.drp"
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    if not CALIBRATION.exists():
+        raise SystemExit("committed host calibration missing (fixtures/phase2/host/)")
+    cal_sha = sha256_of(CALIBRATION)
+    layout_info = latest_probe_layout()
+    log_path = EVIDENCE / f"template-{name}-reexport-launch.log.txt"
+    resolve, proc = launch_gui(log_path)
+    print("resolve: launched-fresh (bind + export session)")
+    try:
+        manifest = bind_and_export(resolve, args.project, name, drp_path, cal_sha, layout_info)
+    finally:
+        quit_resolve_safely(resolve, proc)
+    print(f"re-exported: {drp_path}")
+    print(f"manifest: {manifest['drp'].replace('.drp', '.manifest.json')}")
+    print(f"next: uv run tools/phase2/verify_template.py {drp_path}")
+    return 0
 
 
 def cmd_dry_run(args: argparse.Namespace) -> int:
@@ -412,18 +523,27 @@ def cmd_dry_run(args: argparse.Namespace) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for cmd_name in ("create", "dry-run"):
-        p = sub.add_parser(cmd_name)
-        p.add_argument("--name", default="template", help="template name (file cache/phase2-host/<name>.drp)")
-        if cmd_name == "create":
-            p.add_argument(
-                "--connect",
-                action="store_true",
-                help="attach to an already-running GUI Resolve instead of launching one",
-            )
-        else:
-            p.add_argument("--skip-headless", action="store_true", help="start the GUI directly")
-        p.set_defaults(func=cmd_create if cmd_name == "create" else cmd_dry_run)
+    p = sub.add_parser("create")
+    p.add_argument("--name", default="template", help="template name (file cache/phase2-host/<name>.drp)")
+    p.add_argument(
+        "--connect",
+        action="store_true",
+        help="attach to an already-running GUI Resolve (unsupported by the "
+        "two-session create flow; the helper must own both sessions)",
+    )
+    p.set_defaults(func=cmd_create)
+    p = sub.add_parser("re-export")
+    p.add_argument("--name", default="template", help="template name (file cache/phase2-host/<name>.drp)")
+    p.add_argument(
+        "--project",
+        default="actinic-p2-template-template",
+        help="template project name in the local database",
+    )
+    p.set_defaults(func=cmd_re_export)
+    p = sub.add_parser("dry-run")
+    p.add_argument("--name", default="template", help="template name (file cache/phase2-host/<name>.drp)")
+    p.add_argument("--skip-headless", action="store_true", help="start the GUI directly")
+    p.set_defaults(func=cmd_dry_run)
     args = ap.parse_args()
     return args.func(args)
 

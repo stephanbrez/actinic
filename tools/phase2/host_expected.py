@@ -54,18 +54,30 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _config(ProcessConfig, ProcessMode, cal: dict):
+def _config(ProcessConfig, ProcessMode, CrosstalkProfiles, default_name, cal: dict):
     """Committed calibration JSON -> NegPy ProcessConfig (same mapping as the
-    plugin's importer; validated against it by VAL-CROSS-001)."""
+    plugin's importer; validated against it by VAL-CROSS-001).
+
+    The profile NAME is resolved to its matrix with NegPy's own
+    CrosstalkProfiles parser and passed as crosstalk_matrix: the render path
+    consumes the crosstalk_matrix field (normalization.py
+    resolve_crosstalk_matrix) — a bare crosstalk_profile name would silently
+    fall back to DEFAULT_CROSSTALK_MATRIX (found 2026-12-28, VAL-HOST-002)."""
     b = cal["bounds"]
+    profile = cal.get("crosstalk", {}).get("profile", default_name)
     kwargs = dict(
         local_floors=tuple(float(v) for v in b["floors"]),
         local_ceils=tuple(float(v) for v in b["ceils"]),
         white_point_offset=float(cal.get("white_point_offset", 0.0)),
         black_point_offset=float(cal.get("black_point_offset", 0.0)),
-        crosstalk_profile=cal.get("crosstalk", {}).get("profile", "Generic C41"),
+        crosstalk_profile=profile,
         crosstalk_strength=float(cal.get("crosstalk", {}).get("strength", 0.0)),
     )
+    if profile != default_name:
+        matrix = CrosstalkProfiles.get_matrix(profile)
+        if not matrix:
+            raise SystemExit(f"bundled crosstalk profile missing in NegPy: {profile!r}")
+        kwargs["crosstalk_matrix"] = tuple(float(v) for v in matrix)
     if "manual_dmax" in b:
         kwargs["manual_dmax"] = tuple(float(v) for v in b["manual_dmax"])
     if "manual_dmin" in b:
@@ -100,6 +112,7 @@ def run(source: Path, capture: bool) -> int:
     import negpy.features.exposure.processor as processor_module
     import negpy.features.exposure.normalization as normalization_module
     from negpy.features.process.models import ProcessConfig, ProcessMode
+    from negpy.services.assets.crosstalk import DEFAULT_NAME, CrosstalkProfiles
 
     def forbid_auto_analysis(*_args, **_kwargs):
         raise AssertionError("automatic bounds analysis ran; fixed-calibration expected values must never analyze")
@@ -109,7 +122,7 @@ def run(source: Path, capture: bool) -> int:
 
     patches_doc = json.loads((HOST / "patches.json").read_text())
     cal = json.loads((HOST / "host-calibration.json").read_text())
-    config = _config(ProcessConfig, ProcessMode, cal)
+    config = _config(ProcessConfig, ProcessMode, CrosstalkProfiles, DEFAULT_NAME, cal)
     if not config.is_local_initialized:
         raise SystemExit("host calibration has all-zero floors; NegPy would auto-analyze")
 

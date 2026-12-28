@@ -33,13 +33,28 @@ Scripted by the helper (no GUI interaction):
    committed calibration and whose sha256 equals the committed file's; import
    rejections are printed with the plugin's reason so the path can be fixed
    and Import pressed again.
-6. Exports one preview frame, and reads the render log line to bind the
-   template: build id, `paramSchema` version, `provSha256` (must equal the
-   committed calibration sha256).
-7. Exports the project to `cache/phase2-host/template.drp`, writes the
-   manifest `cache/phase2-host/template.manifest.json` (drp sha256, build id,
-   render-logged param-schema version, calibration path+sha256, fixture
-   path+sha256, layout, probe reference), and quits the Resolve it launched.
+ 6. Quits the import session. The OFX param values reach the project model
+    only when the importing session ends: a same-session `ExportProject`
+    writes a truncated effect blob (249 vs 947 bytes observed) and every later
+    re-import of the `.drp` renders uncalibrated (found 2026-12-28,
+    VAL-HOST-002).
+ 7. Launches a fresh Resolve session, loads the template project from the
+    local database, exports one preview frame and reads the render log line to
+    bind the template: build id, `paramSchema` version, `provSha256` (must
+    equal the committed calibration sha256), exports the project to
+    `cache/phase2-host/template.drp`, writes the manifest
+    `cache/phase2-host/template.manifest.json` (drp sha256, build id,
+    render-logged param-schema version, calibration path+sha256, fixture
+    path+sha256, layout, probe reference), and quits.
+
+Recovery — a `.drp` exported before the param flush (all re-imports render
+uncalibrated while the project in the local database still renders
+calibrated) is re-exported without any GUI step; the user's Import lives in
+the database project:
+
+```
+uv run tools/phase2/drp_template_helper.py re-export [--name NAME] [--project NAME]
+```
 
 User GUI steps (all in the opened Resolve):
 
@@ -130,6 +145,7 @@ Import, then re-verify
   this document.
 - Local (`cache/phase2-host/`, gitignored): `template.drp` +
   `template.manifest.json` (+ `verified.json`), dry-run equivalents, launch
-  logs, preview frames.
+  logs, preview frames, `*-prebind-plugin-log.json` (the import session's
+  plugin log, rotated before the fresh-session binding).
 - Local evidence (`docs/phase2/evidence/`, gitignored): probe JSON, harness
   `result.json`, helper dry-run log, verify/refusal demonstrations.
