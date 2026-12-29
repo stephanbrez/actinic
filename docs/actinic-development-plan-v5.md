@@ -112,7 +112,7 @@ Allow direct numeric entry and high-precision area sampling of film base and neu
 
 ### 3.5 Non-goals
 
-No compulsory external preprocessing for already suitable scan data; no mandatory media pool, album, timeline or grouping scheme; no live cloud service; no required full-resolution positive intermediates; no new catalog or general-purpose photo editor. Do not require scene reconstruction for print rendering. Do not promise every scanner correction can be performed in an OFX receiving already decoded images.
+No compulsory external preprocessing for already suitable scan data; no mandatory media pool, album, timeline or grouping scheme; no live cloud service; no required full-resolution positive intermediates; no new catalog or general-purpose photo editor. Do not require scene reconstruction for print rendering. Do not promise every scanner correction can be performed in an OFX receiving already decoded images. E6/transparency (slide) development is out of scope for the initial phases and is a candidate standalone module after Phase 3, using NegPy's separate slide pipeline (see the §8 deferred scope register).
 
 ## 4. Architecture
 
@@ -269,7 +269,39 @@ Prototype explicit full-image analysis: determine whether the host permits fetch
 
 Prefer direct reuse of the audited NegPy core; port only when reuse is impractical. Establish a standalone reference harness and then integrate density conversion, normalization, crosstalk and documented development controls with fixed manual or fixture calibration (import prototype from Phase 1). Start with a straightforward CPU reference and a clean pure-math library; preserve the exact numerical operation order. Implement the agreed intermediate density interface. Add safeguards for clipped channels, invalid samples and out-of-range values, and explicit input-space documentation.
 
+**Execution status (updated December 28, 2026):** Implemented and validated on Linux x86_64 with Resolve Studio 21.2.2 build 9. The pinned NegPy normalization stage (pin `95003af8…`) runs through the `negpy_ffi` staticlib over the pinned Rust kernels plus a pure C++ port of the Python orchestration (`ofx/src/normalize.*`); offline differential parity against the Phase 2 goldens is bit-exact — 25/25 synthetic cases and 8/8 real-scan cases (4 user scans), every stage, resolved bounds and effective crosstalk matrix at max = p99 error 0.0 against the declared abs 1e-6 + rel 1e-6 tolerance. The plugin is renamed **Actinic Develop** (`org.actinic.Develop`); Phase 1 spike test projects break (accepted, decision 5). Calibration schema v2 import, the full manual control set, uncalibrated pass-through and Analyze diagnostics are validated; the JSON→params→render cross-check reproduces every golden config bit-exactly. Host runs (GUI mode; `-nogui` no longer connects on this host) verify load, pass-through, calibrated renders within the 10-bit export tolerance, byte-identical repeats, native/2×/0.5× resolution changes and calibration persistence without the source JSON; managed projects are characterized as not transporting density (VAL-HOST-006). Resolve 21.2.2 b9 never sends render scale ≠ 1 — resolution changes alter only the render window — so render-scale invariance is proven offline (VAL-PORT-007) and host scale/window observations are recorded as characterization only. No Phase 2 leg ended blocked; deferred and dropped items are recorded in the deferred scope register below. See [Phase 2 README](phase2/README.md).
+
 **Exit gate:** reference NegPy intermediate arrays match the port within agreed numerical tolerance across synthetic and real cases. Resolve output is stable across tile sizes, render scales and repeated renders. No creative tone curve is implicitly introduced.
+
+**Deferred scope register (decision 8):** every Phase 2 non-goal that will be done later, one row each. NegPy pointers refer to the pinned checkout `cache/phase0/negpy` at pin `95003af8f82a1f9e2fc284b3456f0b4cbff2e667`; "—" marks items with no NegPy-side source (host or release concerns).
+
+| Deferred item | Deferred by / reason | Target | NegPy pointer (pin 95003af) |
+|---|---|---|---|
+| Metering metrics computed (anchor, textural range, shadow/highlight points, neutral axis, pre-trim bounds) | Decision 3 — carried in the calibration schema/interface only; the Phase 2 render uses fixed calibration and no image statistics | Phase 3 | `negpy/features/exposure/normalization.py:430` (measure_anchor_from_log), `:487` (measure_textural_range_from_log), `:1059` (resolve_bounds_detailed pre-trim bounds); `negpy/features/exposure/processor.py:156-163` (neutral axis) |
+| Automatic bounds analysis (bounds from image statistics) | Plan text — Phase 2 uses fixed calibration only | Phase 5 | `negpy/features/exposure/normalization.py:774` (analyze_log_exposure_bounds_from_log) |
+| PhotometricProcessor controls (density, grade, CMY, toe/shoulder, paper, Digital) | NegPy Digital/paper rendering is the Phase 3 module | Phase 3 | `negpy/features/exposure/processor.py:187` (PhotometricProcessor) |
+| B&W grayscale collapse to a single channel | Decision 7 — the Phase 2 B&W mode keeps three channels; grayscale collapse belongs to the photometric renderer | Phase 3 | `negpy/features/exposure/processor.py:222` (PhotometricProcessor.process) |
+| Managed-project density transport | VAL-HOST-006 characterization: the managed pipeline transforms values (calibrated patch delta up to 524 levels, no-plugin 109); the supported mode is unmanaged DaVinci YRGB / Full | Phase 3 | — (host finding; docs/phase2/density-interface.md) |
+| Locked/roll-average bounds (`use_luma_average`, `use_color_average`, `mix_luma_color_bounds`) | Roll analysis is Phase 4 | Phase 4 | `negpy/features/exposure/normalization.py:840` (mix_luma_color_bounds), `:1067-1075` (locked toggles) |
+| Host tiling / sub-window renders | Resolve 21.2.2 b9 sent no sub-window renders (Phase 1 census; the Phase 2 harness records render windows); the plugin declares no tile support (`setSupportsTiles(false)`); tile invariance is proven offline (VAL-PORT-007) | Phase 6 | — (`ofx/src/actinic_plugin.cpp:465`) |
+| GPU acceleration | CPU-only Phase 2; CPU correctness first (plan Phase 6) | Phase 6 | — |
+| Windows platform | Linux-only Phase 2 | Phase 6/8 | — |
+| Packaging/distribution, incl. the GPL-3.0-only `negpy_core` static link | Decision 6 — development only, no distribution claim | Phase 6/8 | — |
+| Photo page re-verification | Verified in Phase 1; host-facing behavior is unchanged apart from the plugin id; not required by the Phase 2 gate | Phase 6/8 | — |
+| Plugin log path `~/.local/share/actinic/phase1.log` | Cosmetic Phase 1 leftover in the filename; the sealed Phase 2 plugin keeps it, so the rename waits for the next plugin seal | Subsequent releases | — (`ofx/src/log.cpp:27` default path) |
+| Host render scale ≠ 1 | Decision 12 — Resolve 21.2.2 b9 never sends render scale ≠ 1 (native/2×/0.5× resolution changes alter only the render window; superScale = 2 and the timeline proxy settings had no effect), so it cannot be exercised on this host; invariance is proven offline (VAL-PORT-007); re-characterize on hosts that send scale ≠ 1 | Subsequent releases | — |
+| Sensor/CFA unmix | Acquisition concern; Phase 2 receives already-decoded scanner RGB | Subsequent releases | `negpy/features/process/sensor.py:1-4` (SensorUnmix) |
+| Flat-field | Acquisition concern | Subsequent releases | `negpy/features/flatfield/logic.py:50` (GainEntry) |
+| IR/dust removal | Acquisition concern | Subsequent releases | `negpy/features/retouch/logic.py:236` (_dust_stats_px) |
+| Fade restoration | Upstream NegPy feature outside the normalization stage | Subsequent releases | `negpy/features/process/fade.py:52` (resolve_fade_matrix) |
+| Geometry/crop | Acquisition concern | Subsequent releases | `negpy/features/geometry/processor.py:15` (GeometryProcessor) |
+| User crosstalk profile files | Phase 2 accepts only the bundled pinned profiles (table generated from `crosstalk/*.toml`); the schema rejects path loading | Subsequent releases | `negpy/services/assets/crosstalk.py:149` (user `crosstalk_dir` scan) |
+| ColorChecker/known-target crosstalk fitting (§15.3) | Upstream-fitting concern | Subsequent releases | `negpy/features/process/chart.py:272` (fit_chart_matrix) |
+| E6 / Transparency (slides) | User-accepted Phase 2 non-goal (2026-12-21); separate NegPy pipeline | New module after Phase 3 | `negpy/features/process/path.py:11-22` (render_path TRANSFER/POSITIVE); `negpy/features/transparency/processor.py:59,170` (TransparencyBaseProcessor, TransferProcessor) |
+
+Dropped, not deferred: the calibration schema v1 (Phase 1 spike gain/offset format) — import rejects it with a distinct "unsupported Phase 1 spike format" error (decision 5); and the spike plugin id `org.actinic.DevelopSpike` — removed by the rename, and `ofx/install.sh` removes a leftover spike bundle.
+
+No Phase 2 leg ended blocked. Two legs were blocked mid-mission and cleared before handoff: real-scan parity was blocked at its precondition (no user scans) until 2026-12-28 and now passes (VAL-REF-003/VAL-PORT-002), and VAL-HOST-003 was blocked under the pre-amendment render-scale wording and passes under the 2026-12-28 amendment (decision 12).
 
 ### Phase 3 — NegPy Digital and paper rendering module
 
@@ -415,16 +447,16 @@ NegPy was identified in earlier research as GPL-3.0; verify the pinned revision'
 
 ## 13. Handoff checklist: first engineering sprint
 
-- [ ] Pin NegPy and Filmeon revisions; inventory analysis/rendering entry points, assets and licenses. Complete §15 audit matrix, including native Rust core reuse, Digital mode, toe/shoulder, both mixing domains and optical glare.
+- [x] Pin NegPy and Filmeon revisions; inventory analysis/rendering entry points, assets and licenses. Complete §15 audit matrix, including native Rust core reuse, Digital mode, toe/shoulder, both mixing domains and optical glare. (Phase 0: NegPy pinned and audited with entry-point/license inventory; §15 audit matrix completed — see docs/phase0/README.md. Filmeon exception, stated: encrypted DCTLs and use-only terms block source inspection at the pin, so comparison stayed at public documentation — docs/phase0/README.md and docs/phase0/filmeon-workflow-review.md.)
 - [x] Review NegPy contribution guidance and issues; prepare and post the reusable-engine discussion. See [NegPy in DaVinci Resolve #1817](https://github.com/marcinz606/NegPy/discussions/1817). Response status has not been reviewed; licensing follow-up remains deferred (§17.3.2).
-- [ ] Verify competing plugins do not already satisfy the product goals.
+- [x] Verify competing plugins do not already satisfy the product goals. (Phase 0: "Alternatives and reuse rights" — ColorNegInvert, OpenEmulsion, Spektrafilm and AgX Emulsion reviewed; none establishes a ready-made NegPy frontend — docs/phase0/README.md.)
 - [x] Confirm target Resolve version/edition, Photo page, OS and hardware. (Phase 1: Resolve Studio 21.2.2 build 9, Linux x86_64; Photo page works — see docs/phase1/README.md.)
 - [x] Build the minimal pass-through OFX and test installation. (Phase 1: `ofx/`, install/uninstall script, harness — see docs/phase1/README.md.)
 - [x] Test manual calibration file selection/import and project persistence. (Phase 1: import and persistence verified — see docs/phase1/README.md.)
 - [x] Test reliable full-image access and an explicit single-image analysis action. (Phase 1: analysis access verified — see docs/phase1/README.md.)
-- [ ] Create reproducible NegPy reference fixtures and compare intermediate outputs.
-- [ ] Define JSON schema and a proposed density transport contract from actual code.
-- [ ] Document blockers and select the fallback workflow if any gate fails.
+- [x] Create reproducible NegPy reference fixtures and compare intermediate outputs. (Phase 0: synthetic goldens + `tools/phase0/reference.py --check` — docs/phase0/README.md; Phase 2: per-stage parity vs pinned NegPy bit-exact on 25 synthetic and 8 real-scan golden cases — docs/phase2/README.md. The real-scan leg was blocked at its precondition until the user scans arrived 2026-12-28 and now passes.)
+- [x] Define JSON schema and a proposed density transport contract from actual code. (Phase 2: calibration schema v2 — docs/phase2/calibration-schema.md; intermediate density interface v1 — docs/phase2/density-interface.md; JSON→params→render cross-check bit-exact on all 25 golden configs — docs/phase2/README.md.)
+- [x] Document blockers and select the fallback workflow if any gate fails. (Phase 1: no fallback required — all three exit-gate items verified, no fallback activated — docs/phase1/README.md. Phase 2: no leg ended blocked; the deferred items and the host render-scale limitation are recorded in the §8 deferred scope register.)
 
 ## 14. Status and limitations
 
