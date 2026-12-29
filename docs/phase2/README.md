@@ -130,8 +130,11 @@ deviation.
 
 **Build-id binding.** `host_harness.py` fails (exit 1) unless installed == built ==
 plugin-log build id. The host-validated bundle is `actinic-p2-2790104d+bdd3c2cd`,
-installed at `/usr/OFX/Plugins` and unchanged since; `git diff --stat 2790104d..HEAD --
-ofx/src` is empty, so the installed bundle corresponds to the current plugin source.
+installed at `/usr/OFX/Plugins` and unchanged since. Since `2790104d` the plugin
+sources changed only in comments (commit `703a5e9`; verified by comparing
+comment-stripped preprocessor output of every changed C/C++ file), so the installed
+bundle is behaviorally identical to the current source; a rebuild still yields a new
+build id.
 Because the build id folds in HEAD, any later commit yields a different id on rebuild:
 after a rebuild the harness requires `ofx/install.sh`, and `verify_template.py` then
 refuses the template (exit 2) until it is re-exported from the calibrated DB project
@@ -306,8 +309,8 @@ recorded in the §8 deferred scope register.
     template is re-exported from the calibrated DB project (`drp_template_helper.py
     re-export`, no GUI step; needs the project still in Resolve's database — otherwise,
     or after a param-schema change, re-run `create` with its 5 GUI steps). Host evidence
-    remains valid while `ofx/src` is unchanged (currently true: `git diff --stat
-    2790104d..HEAD -- ofx/src` is empty).
+    remains valid while `ofx/src` is behaviorally unchanged (currently true: only
+    comment edits since `2790104d`, commit `703a5e9`).
 
 ## 8. Rename / Phase 1 break note
 
