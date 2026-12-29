@@ -37,10 +37,11 @@ fixture grid, scaled with the export) to the NegPy expected values (<= 1.0
 level in-range, exact 0/1023 clamps out-of-range), and parses the plugin
 render log (build id, paramSchema, provSha256, render scale/window; renders
 attributed per export by log-offset counting; sub-window (tiled) renders
-recorded, absence recorded as characterization). VAL-HOST-003 requires a
-non-unit render scale: when no observed render has scale != 1 (this host
-renders every timeline resolution at scale 1.0; superScale and the timeline
-proxy settings were exercised too) the target is reported BLOCKED, not passed.
+recorded, absence recorded as characterization). Amended 2026-12-28: a non-unit render scale is NOT
+required (mission decision — Resolve 21.2.2 b9 never sends one; superScale
+and the timeline proxy settings were exercised with no effect). Scale/window
+observations stay recorded as characterization only; render-scale invariance
+is proven offline by VAL-PORT-007.
 
 Session 2 (VAL-HOST-004): moves the calibration JSON away, re-imports the
 template in a fresh Resolve process, exports the calibrated still, requires
@@ -55,8 +56,9 @@ fixture, and writes a finding summary. Blocked (not failed) when the switch
 cannot be scripted.
 
 Exit codes: 0 all targets pass; 1 any target failed; 2 preflight refusal
-(stale template/expected); 3 any target blocked (VAL-HOST-003 render scale,
-VAL-HOST-006 color science).
+(stale template/expected); 3 any target blocked (VAL-HOST-006 color science
+only; VAL-HOST-003 render scale is characterization since the 2026-12-28
+amendment).
 
 Usage:
   uv run tools/phase2/host_calibrated.py [--out DIR] [--drp PATH]
@@ -97,7 +99,6 @@ from host_harness import (  # noqa: E402
     INSTALLED_OFX,
     PLUGIN_ID,
     _export,
-    _export_n,
     build_id_from_ofx,
     log_line,
     no_other_resolve,
@@ -106,7 +107,6 @@ from host_harness import (  # noqa: E402
 from resolve_smoke import (  # noqa: E402
     PLUGIN_LOG,
     connect,
-    export_frame,
     launch_resolve,
     ofx_log_lines,
     resolve_env,
@@ -957,28 +957,16 @@ def assemble(
     dims_ok = bool(resolutions) and all(
         r.get("readbackMatch") and r.get("dimsMatch") for r in resolutions.values()
     )
-    rsw = v3.get("renderScaleWindow") or {}
     checks = bool(
         (v3["repeats"] or {}).get("byteIdentical")
         and dims_ok
         and (v3["patchCompare2x"] or {}).get("pass")
         and (v3["patchCompare05x"] or {}).get("pass")
     )
-    if checks and not rsw.get("scaleNotOneObserved"):
-        # Contract: "no non-unit render scale observed" -> blocked and surfaced.
-        v3["blockedReason"] = (
-            "render scale stayed [1.0, 1.0] in every observed render: timeline "
-            "resolutions native/2x/0.5x change the render window (full frame at "
-            "each resolution) but never the render scale; superScale=2 and the "
-            "timeline proxy settings were exercised with no effect. No scripted "
-            "method produces a non-unit render scale on this host/build."
-        )
-        result["valHost003"] = {**v3, "status": "blocked"}
-    else:
-        result["valHost003"] = {
-            **v3,
-            "status": "pass" if (checks and rsw.get("scaleNotOneObserved")) else "fail",
-        }
+    # Amended 2026-12-28 (mission decision: "render scale != 1 observed" is NOT
+    # required — Resolve 21.2.2 b9 never sends one; scale/window stay recorded
+    # as characterization and invariance is proven offline by VAL-PORT-007).
+    result["valHost003"] = {**v3, "status": "pass" if checks else "fail"}
 
     v4 = dict(s2)
     v4_pass = bool(
@@ -1024,7 +1012,6 @@ def run(
             write_result(out, result)
             return 0
 
-        patches_doc = json.loads(PATCHES_DOC.read_text())
         result["sessions"] = {}
         native_sha: str | None = None
 
