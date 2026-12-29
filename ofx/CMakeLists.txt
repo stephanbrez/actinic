@@ -147,6 +147,8 @@ if(ACTINIC_BUILD_TESTS)
   target_link_libraries(test_npz PRIVATE actinic_test_util ZLIB::ZLIB
     ${ACTINIC_SAN_FLAGS})
   add_test(NAME test_npz COMMAND test_npz)
+  set_tests_properties(test_npz PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2")
   add_executable(test_render_norm tests/test_render_norm.cpp)
   target_link_libraries(test_render_norm PRIVATE actinic_core actinic_test_util
     ${ACTINIC_SAN_FLAGS})

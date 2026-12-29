@@ -57,7 +57,11 @@ Measured 2026-12-29 at HEAD `40b6210` from fresh empty build dirs
 (`docs/phase2/evidence/W-DOC/build-all.log`): build id `actinic-p2-40b62100+1ced85f6`;
 Release ctest 13/13; `cargo test` 9/9; TSan ctest 13/13 with zero TSan reports (the
 scoped suppression file `ofx/tests/tsan-negpy-ffi.supp` covers uninstrumented
-rayon/crossbeam internals only; negpy_core and C++ frames still fail the build).
+rayon/crossbeam internals; it matches any report whose stack contains a
+`rayon_core`/`crossbeam` frame, so it would also hide a race in code running on a
+rayon worker. Rust code is TSan-uninstrumented anyway, so Rust-internal races are not
+detectable here; races between C++ threads in C++ code are not suppressed, since no
+C++ code runs on rayon threads).
 
 ## 4. Offline parity vs pinned NegPy
 
