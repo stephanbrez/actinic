@@ -151,7 +151,7 @@ calibrated false / provSha none.
 
 ```sh
 uv run tools/phase2/verify_template.py cache/phase2-host/template.drp   # offline staleness check; 0 verified, 2 refusal
-uv run tools/phase2/host_calibrated.py --skip-headless --out <dir>      # 3 GUI Resolve sessions
+uv run tools/phase2/host_calibrated.py --out <dir>                      # 3 GUI Resolve sessions (always GUI mode)
 uv run tools/phase2/host_calibrated.py --check-only --out <dir>         # offline preflight incl. stale-refusal demos
 ```
 
@@ -369,7 +369,7 @@ matches pinned NegPy. Run in this order; stop at the first failure.
      exit 0.
 4. **Host (Resolve closed first; GUI windows open):** §5.1
    `host_harness.py --skip-headless` (exit 0) and §5.2
-   `host_calibrated.py --skip-headless --out <dir>` (exit 0; 3 = VAL-HOST-006 managed
+   `host_calibrated.py --out <dir>` (always GUI mode; exit 0; 3 = VAL-HOST-006 managed
    switch blocked, 2 = stale template). Afterwards clear any orphan crash reporters:
    `pkill -KILL -f 'bin/resolve -reportCrash'`.
 
