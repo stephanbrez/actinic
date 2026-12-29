@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 PIN = "95003af8f82a1f9e2fc284b3456f0b4cbff2e667"
-TOLERANCE = 1e-12  # VAL-PORT-004: any mismatch > 1e-12 in the f64 resolve fails
+TOLERANCE = 1e-12
 STRENGTHS = (0.0, 0.25, 0.5, 1.0)
 
 

@@ -19,12 +19,10 @@
 
 namespace actinic {
 
-// --- buttons / path ---------------------------------------------------------
 inline constexpr const char *kParamCalibPath = "calibrationPath";
 inline constexpr const char *kParamImportBtn = "importCalibration";
 inline constexpr const char *kParamAnalyzeBtn = "analyzeSource";
 
-// --- frozen param ids (the spec table below and the plugin both use these) --
 inline constexpr const char *kParamCalibrationMode = "calibrationMode";
 inline constexpr const char *kParamProcessMode = "processMode";
 inline constexpr const char *kParamFloors[3] = {"floorsR", "floorsG", "floorsB"};
@@ -53,11 +51,9 @@ inline constexpr const char *kParamDiagLeZero = "diagLeZero";
 inline constexpr const char *kParamDiagGtOne = "diagGtOne";
 inline constexpr const char *kParamDiagClip[3] = {"diagClipR", "diagClipG", "diagClipB"};
 
-// --- read-only info not in the spec table -----------------------------------
 inline constexpr const char *kParamBuildId = "buildId";
 inline constexpr const char *kParamParamSchemaVersion = "paramSchemaVersion";
 
-// Bumped whenever a param id, default, range or choice option changes.
 inline constexpr const char *kParamSchemaVersionValue = "1";
 
 // Choice option values. calibrationMode/processMode are fixed two-option
@@ -69,23 +65,20 @@ inline constexpr const char *kProcessModeC41 = "Color Negative";
 inline constexpr const char *kProcessModeBW = "B&W Negative";
 inline constexpr const char *kCrosstalkNone = "None";
 
-// Ranges (kDensity*, kPointOffset*, kCrosstalkStrength*) live in
-// calibration.hpp next to the schema validation that enforces them.
-
 enum class ParamKind { Choice, Double, Bool, StringRO, IntRO, DoubleRO };
 
 struct ParamSpec {
   std::string id;
   std::string label;
   ParamKind kind;
-  std::vector<std::string> options; // Choice
-  int defIndex = 0;                 // Choice
-  double defValue = 0.0;            // Double
-  double rangeMin = 0.0;            // Double (min == max == 0: no range)
+  std::vector<std::string> options;
+  int defIndex = 0;
+  double defValue = 0.0;
+  double rangeMin = 0.0;
   double rangeMax = 0.0;
-  double dispMin = 0.0; // Double display range (defaults to range)
+  double dispMin = 0.0;
   double dispMax = 0.0;
-  std::string defString; // StringRO
+  std::string defString;
 };
 
 namespace detail {
@@ -107,8 +100,6 @@ inline ParamSpec point(const char *id, const char *label) {
   s.id = id;
   s.label = label;
   s.kind = ParamKind::Double;
-  // Range kept wide on purpose: schema-v2 imports may carry values outside
-  // NegPy's UI slider range, and a host may clamp setValue to the range.
   s.rangeMin = kDensityMin;
   s.rangeMax = kDensityMax;
   s.dispMin = kPointOffsetMin;
@@ -135,11 +126,8 @@ inline ParamSpec choice(const char *id, const char *label, std::vector<std::stri
   return s;
 }
 
-} // namespace detail
+}
 
-// The calibration controls (editable; also written by Import), the carried
-// read-only params, and the Analyze diagnostics. buildId/paramSchemaVersion and
-// the path/buttons are declared explicitly in the descriptor.
 inline const std::vector<ParamSpec> &paramSpecs() {
   using namespace detail;
   static const std::vector<ParamSpec> specs = {
@@ -168,8 +156,6 @@ inline const std::vector<ParamSpec> &paramSpecs() {
       point(kParamBpTrim[0], "BP trim R"),
       point(kParamBpTrim[1], "BP trim G"),
       point(kParamBpTrim[2], "BP trim B"),
-      // Options = the frozen choice list (None + bundled profiles), default
-      // "Generic C41" (NegPy's default profile).
       choice(kParamCrosstalkProfile, "Crosstalk profile", crosstalkProfileChoices(),
              crosstalkProfileIndex("Generic C41")),
       {"crosstalkStrength", "Crosstalk strength", ParamKind::Double, {}, 0, 0.0,
@@ -183,7 +169,6 @@ inline const std::vector<ParamSpec> &paramSpecs() {
       ro(kParamCarriedMetrics, "Carried metrics", ParamKind::StringRO),
       ro(kParamAnalysisMeta, "Analysis metadata", ParamKind::StringRO),
       ro(kParamAnalysisStatus, "Analysis status", ParamKind::StringRO),
-      // The status default is the uncalibrated state's own text.
       {kParamStatus, "Status", ParamKind::StringRO, {}, 0, 0.0, 0.0, 0.0, 0.0, 0.0,
        developStatus(DevelopParams{})},
       ro(kParamDiagNonFinite, "Non-finite samples", ParamKind::IntRO),
@@ -196,6 +181,6 @@ inline const std::vector<ParamSpec> &paramSpecs() {
   return specs;
 }
 
-} // namespace actinic
+}
 
 #endif

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Remove only the Actinic bundles from /usr/OFX/Plugins; leaves every other
-# bundle untouched. Idempotent: exit 0 also when nothing is installed. Removes
-# the Phase 1 spike bundle too, if a stale copy is present.
 set -euo pipefail
 
 DEST_ROOT="/usr/OFX/Plugins"

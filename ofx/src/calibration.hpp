@@ -1,7 +1,3 @@
-// Calibration JSON schema v2 (Actinic Develop): documented strict validation,
-// safe file access. Schema and ranges are documented with NegPy citations in
-// docs/phase2/calibration-schema.md.
-//
 // File access rules (unchanged from Phase 1):
 //   - the ONLY path ever opened is the one passed in; no path from inside the
 //     JSON is used for any IO (provenance/metrics strings are carried verbatim);
@@ -41,8 +37,6 @@ inline constexpr double kPointOffsetMax = 0.25;
 inline constexpr double kCrosstalkStrengthMin = 0.0;
 inline constexpr double kCrosstalkStrengthMax = 1.0;
 
-// Metering metrics carried from the NegPy analysis (mission decision 3: carried
-// only, never computed or used by the Phase 2 render).
 struct CarriedMetrics {
   bool has_pre_trim = false;
   double pre_trim_floors[3] = {0.0, 0.0, 0.0};
@@ -76,29 +70,28 @@ struct CalibrationV2 {
   // (models.py:304-305); "Generic C41" is NegPy's default.
   std::string crosstalk_profile = "Generic C41";
   double crosstalk_strength = 0.0;
-  CarriedMetrics metrics;      // carried only; the render never reads these
-  std::string metrics_json;    // serialized metrics object, "" when absent
-  std::string provenance_json; // serialized provenance object, "" when absent
+  CarriedMetrics metrics;
+  std::string metrics_json;
+  std::string provenance_json;
 };
 
-// Distinct error classes for the contract's case list (v2 + the file layer).
 enum class CalErrCode {
-  Io,                     // stat/open/read failure (missing path, permission, ...)
-  NotRegularFile,         // FIFO, directory, device, socket, ...
+  Io,
+  NotRegularFile,
   Oversize,
   EmptyFile,
   Bom,
-  Malformed,              // JSON syntax errors
+  Malformed,
   DuplicateKey,
   WrongType,
   WrongLength,
   MissingField,
   UnknownField,
-  UnsupportedVersion,     // schema_version 1 = "unsupported Phase 1 spike format"
-  NotFinite,              // non-finite numbers (JSON overflow, defensive checks)
-  OutOfBounds,            // outside the documented ranges
-  UnsupportedProcessMode, // E6/"Transparency": Phase 2 non-goal
-  AllZeroFloors,          // NegPy's "uninitialized" sentinel
+  UnsupportedVersion,
+  NotFinite,
+  OutOfBounds,
+  UnsupportedProcessMode,
+  AllZeroFloors,
   UnknownCrosstalkProfile,
 };
 
@@ -113,7 +106,6 @@ struct LoadedCalibrationV2 {
 };
 
 // Parses and validates the file at `path`, returning values plus raw content.
-// Throws CalibrationError with a distinct code + message for every rejected case.
 LoadedCalibrationV2 loadCalibrationFileDetailedV2(const std::string &path);
 
 // Validates an already-read document (exposed for tests and the same rules).

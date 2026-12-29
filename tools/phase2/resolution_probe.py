@@ -60,7 +60,7 @@ SETTINGS = {
 
 
 def no_other_resolve() -> None:
-    out = subprocess.run(  # noqa: S603
+    out = subprocess.run(
         ["pgrep", "-af", "/opt/resolve/bin/resolve"], capture_output=True, text=True
     )
     lines = [
@@ -77,7 +77,7 @@ def _same(value: Any, requested: str) -> bool:
     if str(value) == requested:
         return True
     try:
-        return float(value) == float(requested)  # type: ignore[arg-type]
+        return float(value) == float(requested)
     except (TypeError, ValueError):
         return False
 
@@ -140,7 +140,6 @@ def run(out: Path, keep: bool) -> int:
         try:
             if resolve is None:
                 continue
-            # (verdict set below; failures fall through to the next mode)
             pm = resolve.GetProjectManager()
             name = f"actinic-p2-probe-{stamp}-{mode}"
             project = pm.CreateProject(name)
@@ -204,7 +203,6 @@ def run(out: Path, keep: bool) -> int:
     if "verdict" not in result:
         result["verdict"] = "FAIL: no Resolve mode completed the probe"
     result["finishedUtc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    # The contract names this artifact "probe JSON".
     (out / "probe.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({"verdict": result["verdict"], "evidence": str(out)}, indent=2))
     return 0 if result["verdict"] == "scripted change works" or result["verdict"] == "scripted change does not work" else 1

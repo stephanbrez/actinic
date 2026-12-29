@@ -238,7 +238,6 @@ void serializeValue(const Json &v, std::string &out) {
   case JsonType::Number: {
     if (!std::isfinite(v.number)) throw JsonError("cannot serialize non-finite number", 0);
     char buf[32];
-    // Shortest form that round-trips to the same double.
     const auto res = std::to_chars(buf, buf + sizeof(buf), v.number);
     out.append(buf, res.ptr);
     break;
@@ -287,8 +286,7 @@ void serializeValue(const Json &v, std::string &out) {
     break;
   }
 }
-
-} // namespace
+}
 
 std::string serializeJson(const Json &v) {
   std::string out;

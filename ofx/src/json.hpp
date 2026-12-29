@@ -1,8 +1,3 @@
-// Strict minimal JSON parser for the Actinic Phase 1 spike.
-//
-// Parse-only DOM for the calibration schema. Deliberately small so every
-// policy (duplicate keys, BOM, number range, nesting depth) is explicit and
-// testable; the contract forbids pulling paths or commands out of JSON.
 #ifndef ACTINIC_JSON_H
 #define ACTINIC_JSON_H
 

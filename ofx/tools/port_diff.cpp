@@ -1,16 +1,3 @@
-// Differential runner for the Phase 2 C++ port (VAL-PORT-001/003/004/005).
-//
-// Loads the stored NegPy goldens (fixtures/phase2/goldens.npz + index.json,
-// captured by tools/phase2/reference.py from the pinned NegPy) and compares the
-// C++ port's per-stage outputs, resolved bounds and effective crosstalk matrix
-// against them. It never compares port values against other port values: every
-// expectation comes from the stored golden files.
-//
-//   actinic_port_diff <fixtures-dir> [--report <file.json>]
-//   actinic_port_diff --matrix-sweep     (port side of tools/phase2/matrix_sweep.py)
-//
-// Exit 0 = all cases pass; 1 = any failure. The JSON report goes to stdout and,
-// with --report, to a file.
 #include "json.hpp"
 #include "normalize.hpp"
 
@@ -35,8 +22,8 @@ namespace {
 
 constexpr double kAbsTol = 1e-6;
 constexpr double kRelTol = 1e-6;
-constexpr double kBoundsTol = 1e-7; // VAL-PORT-003: exact or <= 1e-7 abs
-constexpr double kMatrixTol = 1e-12; // VAL-PORT-004: f64 resolve
+constexpr double kBoundsTol = 1e-7;
+constexpr double kMatrixTol = 1e-12;
 
 std::string num(double v) {
   if (std::isnan(v)) return "\"nan\"";
@@ -48,7 +35,6 @@ std::string num(double v) {
 
 const Json *field(const Json &obj, const char *key) { return obj.find(key); }
 
-// Bit equality for report rows: NaN positions must match exactly.
 bool bitEqualF(float a, float b) {
   if (std::isnan(a) && std::isnan(b)) return true;
   return std::memcmp(&a, &b, sizeof(float)) == 0;
@@ -70,8 +56,6 @@ bool nine(const Json &j, double out[9]) {
   return true;
 }
 
-// Builds the port config from the stored NegPy ProcessConfig JSON; fails on any
-// field the port does not model that would change the render.
 bool buildConfig(const Json &cfg, NormalizationConfig &out, std::string &err) {
   const Json *v = field(cfg, "local_floors");
   if (!v || !triple(*v, out.local_floors)) return (err = "local_floors"), false;
@@ -125,8 +109,6 @@ bool buildConfig(const Json &cfg, NormalizationConfig &out, std::string &err) {
   if (!v || v->type != JsonType::String) return (err = "process_mode"), false;
   out.process_mode = processModeFromConfigValue(v->str);
 
-  // Guard the not-ported ProcessConfig fields that would change the render
-  // (locked/roll-average bounds mixing is a Phase 4 non-goal).
   const char *unmodeled[] = {"use_luma_average", "use_color_average"};
   for (const char *k : unmodeled) {
     v = field(cfg, k);
@@ -150,7 +132,7 @@ struct StageStat {
   double p99 = 0.0;
   long nanMismatch = 0;
   bool pass = true;
-  std::string fail; // first failure reason, empty when pass
+  std::string fail;
 };
 
 // Port array vs stored golden array. NaN positions must match exactly; a delta
@@ -183,7 +165,7 @@ StageStat compareStage(const std::vector<float> &port, const NpyArray &golden) {
     else
       delta = std::fabs(a - b);
     if (!(delta <= kAbsTol ||
-          delta / std::max(da, db) <= kRelTol)) { // max(|a|,|b|) >= 1e-300 here: finite
+          delta / std::max(da, db) <= kRelTol)) {
       s.pass = false;
       if (delta > s.maxAbs) s.maxAbs = delta;
     } else if (delta > s.maxAbs) {
@@ -288,7 +270,7 @@ void matrixSweep() {
   std::cout << o.str();
 }
 
-} // namespace
+}
 
 int main(int argc, char **argv) {
   std::string fixtures, reportPath;
@@ -385,10 +367,8 @@ int main(int argc, char **argv) {
     bool matrixGoldenPresent = false;
 
     std::vector<float> openLog, unmixed, normalized;
-    // This case's golden members; freed when the case ends.
     std::map<std::string, NpyArray> caseGoldens;
     if (caseFail.empty()) {
-      // Stage chain on the golden input, exactly as normalizeRGBA assembles it.
       const NpyArray *input = nullptr;
       const NpyArray *gOpen = nullptr;
       const NpyArray *gUnmixed = nullptr;
@@ -454,8 +434,6 @@ int main(int argc, char **argv) {
       boundsPass = boundsPass && ok && finC <= kBoundsTol;
       if (!boundsPass) caseFail = "bounds mismatch";
 
-      // Effective crosstalk matrix: null golden -> identity expected; otherwise
-      // a 3x3 nested array compared to the f64 resolve (<= 1e-12).
       const Json *gm = field(rec, "effective_crosstalk_matrix");
       const auto port = resolveCrosstalkMatrixF64(cfg);
       matrixResolved = port.has_value();

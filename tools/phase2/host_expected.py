@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 PIN = "95003af8f82a1f9e2fc284b3456f0b4cbff2e667"
-LEVELS = 1023.0  # 10-bit export levels
+LEVELS = 1023.0
 BUDGET_LEVELS = 0.25
 
 REPO = Path(__file__).resolve().parents[2]
@@ -137,7 +137,6 @@ def run(source: Path, capture: bool) -> int:
     codes = tifffile.imread(HOST / patches_doc["tiff"])
     if codes.dtype != np.uint16 or codes.shape != (height, width, 3):
         raise SystemExit(f"unexpected fixture TIFF {codes.shape} {codes.dtype}")
-    # The host decodes the 16-bit fixture as float32 samples: code / 65535.
     stored = codes.astype(np.float32) / np.float32(patches_doc["codeMax"])
 
     context = PipelineContext(
@@ -235,7 +234,6 @@ def run(source: Path, capture: bool) -> int:
         )
         return 0
 
-    # --check: recompute and byte-compare against the committed file.
     committed = json.loads((HOST / "expected.json").read_text())
     if committed == doc:
         print(

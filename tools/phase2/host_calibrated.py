@@ -85,13 +85,13 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "phase1"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # phase2 harness modules first
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import numpy as np  # noqa: E402
-
-import frame_check  # noqa: E402  (Phase 1 numeric oracle, reused unmodified)
+import frame_check  # noqa: E402
 from frameio import read_frame  # noqa: E402
 from host_harness import (  # noqa: E402
     BUILT_OFX,
@@ -124,9 +124,9 @@ NEGPY_SOURCE = REPO / "cache" / "phase0" / "negpy"
 NEGPY_PY = NEGPY_SOURCE / ".venv" / "bin" / "python"
 
 NATIVE_W, NATIVE_H = 640, 512
-IDENTITY_TOL_LEVELS = 0.5  # fixture vs no-plugin export (decode rounding)
-PATCH_TOL_LEVELS = 1.0  # contract tolerance for in-range patches
-EXPORT_INSET_NATIVE_PX = 8  # patch-interior margin on the native fixture grid
+IDENTITY_TOL_LEVELS = 0.5
+PATCH_TOL_LEVELS = 1.0
+EXPORT_INSET_NATIVE_PX = 8
 RES_KEYS = ("timelineResolutionWidth", "timelineResolutionHeight")
 SCALES = (("native", NATIVE_W, NATIVE_H), ("2x", 1280, 1024), ("0.5x", 320, 256))
 MANAGED_CANDIDATES = ("davinciYRGBColorManaged", "davinciYRGBColorManagedv2")
@@ -147,12 +147,11 @@ def _same(value: Any, requested: Any) -> bool:
     if str(value) == str(requested):
         return True
     try:
-        return float(value) == float(requested)  # type: ignore[arg-type]
+        return float(value) == float(requested)
     except (TypeError, ValueError):
         return False
 
 
-# ------------------------------------------------------------------ preflight
 def preflight(
     out: Path,
     drp: Path,
@@ -167,11 +166,8 @@ def preflight(
         "drp": str(drp),
         "manifest": str(manifest_path),
     }
-    rec["template"] = refuse_stale_template(manifest_path, manifest)  # exits 2 when stale
+    rec["template"] = refuse_stale_template(manifest_path, manifest)
     installed, built = build_id_from_ofx(INSTALLED_OFX), build_id_from_ofx(BUILT_OFX)
-    # The template binds the INSTALLED bundle (verify_template refuses a
-    # build-id mismatch); a rebuilt ofx/ tree alone is not template staleness
-    # (concurrent workers rebuild it), so record it, do not refuse on it.
     rec["buildId"] = {
         "installed": installed,
         "built": built,
@@ -227,11 +223,9 @@ def preflight(
         _refuse(
             f"input-quantization error budget {budget} levels > declared {declared}"
         )
-    # Fresh NegPy regeneration check: the generator itself must accept its
-    # committed expected.json right now (pin guard + byte-compare inside).
     scratch = tempfile.mkdtemp(prefix="negpy-user-cal-")
     cmd = [str(NEGPY_PY), str(REPO / "tools/phase2/host_expected.py"), str(NEGPY_SOURCE), "--check"]
-    res = subprocess.run(  # noqa: S603
+    res = subprocess.run(
         cmd, cwd=REPO, env=dict(os.environ, NEGPY_USER_DIR=scratch),
         capture_output=True, text=True, timeout=900,
     )
@@ -255,7 +249,7 @@ def _check_only(drp: Path, manifest: Path, expected: Path) -> dict[str, Any]:
         "--drp", str(drp), "--manifest", str(manifest), "--expected", str(expected),
         "--check-only", "--no-demos",
     ]
-    res = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=900)  # noqa: S603
+    res = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=900)
     return {
         "command": "uv run tools/phase2/host_calibrated.py --drp <drp> "
         "--manifest <manifest> --expected <expected> --check-only",
@@ -283,7 +277,6 @@ def stale_refusal_demos(
     }
 
 
-# ------------------------------------------------------------------- plumbing
 def rotate_plugin_log(out: Path, tag: str) -> None:
     if PLUGIN_LOG.exists():
         shutil.move(str(PLUGIN_LOG), str(out / f"plugin-log-{tag}-prior.json"))
@@ -301,7 +294,7 @@ def render_ok_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _kill_crash_orphans() -> None:
     """Orphan `resolve -reportCrash` helpers left by our own launches only."""
-    subprocess.run(  # noqa: S603
+    subprocess.run(
         ["pkill", "-KILL", "-f", "bin/resolve -reportCrash"], capture_output=True
     )
 
@@ -331,7 +324,7 @@ def finish_session(resolve: Any, proc: Any, keep: bool) -> None:
 def import_template(resolve: Any, drp: Path, name: str) -> Any:
     pm = resolve.GetProjectManager()
     ok = bool(pm.ImportProject(str(drp), name))
-    if not ok:  # leftover project from an aborted run: replace it wholesale
+    if not ok:
         pm.DeleteProject(name)
         ok = bool(pm.ImportProject(str(drp), name))
     return pm.LoadProject(name) if ok else None
@@ -380,7 +373,6 @@ def set_resolution(project: Any, w: int, h: int) -> dict[str, Any]:
     }
 
 
-# ------------------------------------------------------------ patch comparisons
 def _levels(frame: Any) -> np.ndarray:
     """Frame data (code/65535) -> 10-bit export levels (code/64, exact)."""
     return np.round(frame.data.astype(np.float64) * 65535.0) / 64.0
@@ -480,7 +472,6 @@ def patch_means(
     return means
 
 
-# ------------------------------------------------------------------- sessions
 def _export_frame(item: Any, out: Path, name: str) -> dict[str, Any]:
     """ExportFrame does not create parent dirs; the frames dir must exist."""
     path = out / "frames" / name
@@ -561,7 +552,6 @@ def session_main(
     patches_doc = json.loads(PATCHES_DOC.read_text())
     patch_size = int(patches_doc["patchSize"])
 
-    # No-plugin still: same clip, fresh timeline, no effect.
     clip = item.GetMediaPoolItem()
     steps["mediaPoolItem"] = {"found": clip is not None}
     if clip is None:
@@ -597,8 +587,6 @@ def session_main(
         read_frame(FIXTURE), read_frame(Path(no_plugin["frame"]["path"])), None, IDENTITY_TOL_LEVELS
     )
 
-    # Calibrated native repeats (VAL-HOST-003a), each with its render lines
-    # attributed by log-offset counting (GUI viewer renders interleave).
     project.SetCurrentTimeline(timeline)
     (out / "frames").mkdir(parents=True, exist_ok=True)
     native = []
@@ -618,9 +606,6 @@ def session_main(
         return False
 
 
-    # Render scale != 1 attempts at native resolution, before the resolution
-    # sweep: superScale and the timeline proxy settings (VAL-HOST-003 scale
-    # requirement).
     steps["scaleVariants"] = {}
     ss_before = project.GetSetting("superScale")
     ss_set = bool(project.SetSettings({"superScale": 2}))
@@ -644,8 +629,6 @@ def session_main(
             project.SetSettings({key: before})
     steps["scaleVariants"]["proxySettings"] = proxy
 
-    # 2x / 0.5x via the probe-recorded Project.SetSettings method (after the
-    # scale variants, so those ran at native resolution).
     resolutions: dict[str, Any] = {}
     for label, w, h in SCALES[1:]:
         rec = set_resolution(project, w, h)
@@ -656,11 +639,7 @@ def session_main(
         resolutions[label] = rec
     steps["resolutions"] = resolutions
 
-    # Patch interiors vs NegPy expected. The margin is 8 px on the NATIVE
-    # fixture grid (compareInset semantics of VAL-HOST-005), i.e. scaled with
-    # the export: 8 native px = 16 exported px at 2x. A fixed 8-exported-px
-    # margin sits inside the 2x scaler's ringing (measured 215 levels worst on
-    # low-chroma-3 vs 0.5 at the native-grid margin) and is recorded too.
+    # Resolve 2x scaler rings inside a fixed 8-exported-px margin; diagnostic only.
     native_frame = read_frame(Path(native[0]["frame"]["path"]))
     sx, sy = native_frame.width / NATIVE_W, native_frame.height / NATIVE_H
     steps["patchCompareNative"] = patch_compare(
@@ -696,9 +675,6 @@ def session_main(
     }
     steps["renderLogBinding"] = {**binding, "pass": all(binding.values())}
 
-    # Render scale/window summary (VAL-HOST-003): renders attributed to their
-    # exports by log-offset counting (see attributed_export); every render
-    # line stays in plugin-log-s1.json.
     attributed = [
         {"label": "noplugin-native", "renders": no_plugin_renders},
         {"label": "native-repeats", "renders": native_renders},
@@ -791,7 +767,7 @@ def session_persist(
         }
     finally:
         finish_session(resolve, proc, keep)
-        if moved.exists():  # restore even when the session failed
+        if moved.exists():
             shutil.move(str(moved), str(CALIBRATION))
             steps["calibrationMove"]["restored"] = True
             steps["calibrationMove"]["restoredSha256"] = sha256_of(CALIBRATION)
@@ -823,7 +799,6 @@ def session_managed(
         patches_doc = json.loads(PATCHES_DOC.read_text())
         patch_size = int(patches_doc["patchSize"])
 
-        # Unmanaged baseline inside the same session (fresh import = the copy).
         baseline = _export_frame(item, out, "managed-session-unmanaged.tif")
         steps["unmanagedBaseline"] = baseline
         baseline_frame = read_frame(Path(baseline["frame"]["path"]))
@@ -915,7 +890,6 @@ def session_managed(
         finish_session(resolve, proc, keep)
 
 
-# ------------------------------------------------------------------ assembling
 def assemble(
     result: dict[str, Any], pre: dict[str, Any], s1: dict[str, Any],
     s2: dict[str, Any], s3: tuple[str, dict[str, Any]],
@@ -983,7 +957,6 @@ def assemble(
     result["valHost006"] = {**s3_steps, "status": s3_status}
 
 
-# ------------------------------------------------------------------------ run
 def run(
     out: Path, drp: Path, manifest_path: Path, expected_path: Path,
     repeats: int, check_only: bool, keep: bool, no_demos: bool = False,
@@ -1015,7 +988,6 @@ def run(
         result["sessions"] = {}
         native_sha: str | None = None
 
-        # Session 1: VAL-HOST-002 + 003.
         resolve, proc, status, log_path = launch_session(out, "s1")
         result["sessions"]["s1"] = {"pid": proc.pid if proc else None, "connect": status, "log": str(log_path)}
         log_line(out, f"[s1] connect: {status}")
@@ -1027,7 +999,7 @@ def run(
                 session_main(resolve, out, stamp, drp, manifest, expected, repeats, s1)
             else:
                 s1["error"] = f"Resolve did not connect: {status}"
-        except Exception as exc:  # keep partial evidence
+        except Exception as exc:
             s1["error"] = repr(exc)
             s1["traceback"] = traceback.format_exc()
         finally:
@@ -1036,7 +1008,6 @@ def run(
         sha_list = (s1.get("nativeRepeats") or {}).get("sha256") or []
         native_sha = sha_list[0] if sha_list else None
 
-        # Session 2: VAL-HOST-004 (needs the native sha to compare against).
         s2: dict[str, Any] = {}
         if s1_connected and native_sha:
             log_line(out, "[s2] persistence run (calibration JSON moved away)")
@@ -1049,7 +1020,6 @@ def run(
             s2["skipped"] = "session 1 did not produce a native export sha"
         result["stepsS2"] = s2
 
-        # Session 3: VAL-HOST-006 (independent of the other sessions).
         s3: tuple[str, dict[str, Any]] = ("fail", {"skipped": "session 1 did not connect"})
         if s1_connected:
             log_line(out, "[s3] managed-mode characterization (fresh template copy)")
@@ -1084,7 +1054,7 @@ def run(
         write_result(out, result)
         log_line(out, f"verdict: {result['verdict']}")
         return 2
-    except Exception as exc:  # keep evidence of how far we got
+    except Exception as exc:
         result["error"] = repr(exc)
         result["traceback"] = traceback.format_exc()
         result["verdict"] = f"FAIL: harness error: {exc!r}"

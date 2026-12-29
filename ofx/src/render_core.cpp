@@ -4,7 +4,7 @@ namespace actinic {
 
 int renderWindow(const float *srcBase, int srcRowBytes, float *dstBase, int dstRowBytes,
                  const PixelWindow &window, const NormParams &p, double renderScale) {
-  (void)renderScale; // per-pixel port: see render_core.hpp (VAL-PORT-007)
+  (void)renderScale;
   if (!srcBase || !dstBase || window.width() <= 0 || window.height() <= 0) return 0;
   for (int y = window.y0; y < window.y1; ++y) {
     const float *src = reinterpret_cast<const float *>(reinterpret_cast<const char *>(srcBase) +

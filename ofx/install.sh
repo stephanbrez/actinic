@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Install the built Actinic Develop bundle into /usr/OFX/Plugins (no sudo: the
-# directory is user-owned). Idempotent: removes only the Actinic bundles and
-# copies the fresh one; running twice leaves exactly one up-to-date copy. The
-# Phase 1 spike bundle is removed when present (VAL-OFX-001).
 # Usage: ofx/install.sh [BUILD_DIR]   (default: ofx/build)
 set -euo pipefail
 

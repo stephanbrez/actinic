@@ -1,6 +1,3 @@
-// VAL-CAL-001: schema-v2 parse valid documents to exact values and reject every
-// invalid case with a distinct error code, without blocking on non-regular
-// files. Also proves every committed golden calibration parses.
 #include "calibration.hpp"
 #include "json.hpp"
 #include "test_util.hpp"
@@ -71,7 +68,7 @@ void testValidDocs() {
   CHECK(!minimal.has_manual_dmax && !minimal.has_manual_dmin);
   CHECK(minimal.white_point_offset == 0.0 && minimal.black_point_offset == 0.0);
   CHECK(minimal.white_point_trim[0] == 0.0 && minimal.black_point_trim[2] == 0.0);
-  CHECK(minimal.crosstalk_profile == "Generic C41"); // NegPy default
+  CHECK(minimal.crosstalk_profile == "Generic C41");
   CHECK(minimal.crosstalk_strength == 0.0);
   CHECK(minimal.metrics_json.empty() && minimal.provenance_json.empty());
 
@@ -91,13 +88,11 @@ void testValidDocs() {
   CHECK(full.metrics_json.find("neutral_axis") != std::string::npos);
   CHECK(full.provenance_json.find("coolscan") != std::string::npos);
 
-  // serialize -> parse round trip keeps the carried blobs parseable and equal.
   const std::string again = serializeJson(parseJson(full.metrics_json));
   CHECK(again == full.metrics_json);
   CHECK(serializeJson(parseJson(full.provenance_json)) == full.provenance_json);
 }
 
-// Committed invalid fixtures: one per rejection class (VAL-CAL-001 evidence).
 void testFixtureFiles() {
   const char *root = getenv("ACTINIC_FIXTURE_DIR");
   CHECK(root != nullptr && *root);
@@ -141,7 +136,6 @@ void testFixtureFiles() {
     }
   }
 
-  // Every generated golden calibration parses (converter output, VAL-CROSS-001).
   const std::string calDir = dir + "/../calibrations";
   if (DIR *d = opendir(calDir.c_str())) {
     int count = 0;
@@ -154,7 +148,7 @@ void testFixtureFiles() {
       ++count;
     }
     closedir(d);
-    CHECK(count >= 25); // one per golden case
+    CHECK(count >= 25);
   }
 }
 
@@ -168,13 +162,11 @@ void testInvalidCases() {
   CHECK_THROW(parseCalibrationV2("   \n\t "), CalibrationError, CalErrCode::Malformed);
   CHECK_THROW(parseCalibrationV2("[1,2,3]"), CalibrationError, CalErrCode::Malformed);
   CHECK_THROW(parseCalibrationV2(head + bounds + "}x"), CalibrationError, CalErrCode::Malformed);
-  // JSON number overflow -> the non-finite class.
   CHECK_THROW(parseCalibrationV2(head + "\"bounds\":{\"floors\":[1e400,0,0],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::NotFinite);
   CHECK_THROW(parseCalibrationV2(head + "\"bounds\":{\"floors\":[NaN,0,0],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::Malformed);
 
-  // Missing required fields (each one).
   CHECK_THROW(parseCalibrationV2("{\"process_mode\":\"Color Negative\",\"bounds\":{\"floors\":"
                                  "[-1,-1,-1],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::MissingField);
@@ -184,7 +176,6 @@ void testInvalidCases() {
   CHECK_THROW(parseCalibrationV2(head + "\"bounds\":{\"ceils\":[0,0,0]}}"), CalibrationError,
               CalErrCode::MissingField);
 
-  // Unknown fields, top level and nested.
   CHECK_THROW(parseCalibrationV2(head + bounds + ",\"gain\":[1,1,1]}"), CalibrationError,
               CalErrCode::UnknownField);
   CHECK_THROW(parseCalibrationV2(head + bounds + ",\"metrics\":{\"bogus\":[1]}}"), CalibrationError,
@@ -195,7 +186,6 @@ void testInvalidCases() {
                                  "\"bogus\":1}}"),
               CalibrationError, CalErrCode::UnknownField);
 
-  // Wrong types and lengths.
   CHECK_THROW(parseCalibrationV2("{\"schema_version\":\"2\",\"process_mode\":\"Color Negative\","
                                  "\"bounds\":{\"floors\":[-1,-1,-1],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::WrongType);
@@ -210,7 +200,6 @@ void testInvalidCases() {
   CHECK_THROW(parseCalibrationV2(head + bounds + ",\"metrics\":{\"textural_range\":[1,2,3]}}"),
               CalibrationError, CalErrCode::WrongLength);
 
-  // Non-finite and out-of-range values (defensive checks behind the parser).
   CHECK_THROW(parseCalibrationV2(head + "\"bounds\":{\"floors\":[-1e400,-1,-1],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::NotFinite);
   CHECK_THROW(parseCalibrationV2(head + "\"bounds\":{\"floors\":[-25,-1,-1],\"ceils\":[0,0,0]}}"),
@@ -224,12 +213,10 @@ void testInvalidCases() {
   CHECK_THROW(parseCalibrationV2(head + bounds + ",\"metrics\":{\"anchor\":[-99,0,0]}}"),
               CalibrationError, CalErrCode::OutOfBounds);
 
-  // All-zero floors: NegPy's uninitialized sentinel.
   CHECK_THROW(parseCalibrationV2("{\"schema_version\":2,\"process_mode\":\"Color Negative\","
                                  "\"bounds\":{\"floors\":[0,0,0],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::AllZeroFloors);
 
-  // Crosstalk profile: unknown name rejected, legacy names honored.
   CHECK_THROW(parseCalibrationV2(head + bounds + ",\"crosstalk\":{\"profile\":\"Nope 400\"}}"),
               CalibrationError, CalErrCode::UnknownCrosstalkProfile);
   const std::string legacyHead =
@@ -242,7 +229,6 @@ void testInvalidCases() {
       legacyHead + bounds + ",\"crosstalk\":{\"profile\":\"Default\",\"strength\":0.0}}");
   CHECK(defaultName.crosstalk_profile == "Generic C41");
 
-  // Process modes: E6 rejected distinctly, unknown strings rejected.
   CHECK_THROW(parseCalibrationV2("{\"schema_version\":2,\"process_mode\":\"Transparency\","
                                  "\"bounds\":{\"floors\":[-1,-1,-1],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::UnsupportedProcessMode);
@@ -253,7 +239,6 @@ void testInvalidCases() {
                                  "\"bounds\":{\"floors\":[-1,-1,-1],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::WrongType);
 
-  // Versions: v1 has its own message, other versions their own.
   try {
     parseCalibrationV2("{\"schema_version\":1,\"gain\":[1,1,1],\"offset\":[0,0,0]}");
     CHECK(!"expected rejection");
@@ -273,14 +258,12 @@ void testInvalidCases() {
                                  "\"bounds\":{\"floors\":[-1,-1,-1],\"ceils\":[0,0,0]}}"),
               CalibrationError, CalErrCode::UnsupportedVersion);
 
-  // Duplicate keys and BOM.
   CHECK_THROW(parseCalibrationV2(head + bounds + ",\"white_point_offset\":0.1,"
                                  "\"white_point_offset\":0.2}"),
               CalibrationError, CalErrCode::DuplicateKey);
   CHECK_THROW(parseCalibrationV2("\xEF\xBB\xBF" + minimalDoc()), CalibrationError,
               CalErrCode::Bom);
 
-  // Range edge values are accepted (documented bounds are inclusive).
   const CalibrationV2 edge = parseCalibrationV2(
       head + "\"bounds\":{\"floors\":[-20,-20,-20],\"ceils\":[20,20,20]},"
              "\"white_point_offset\":-0.25,\"black_point_offset\":0.25,"
@@ -306,10 +289,8 @@ void testFileCases() {
   writeTmp("big.json", big);
   CHECK_THROW(loadCalibrationFileDetailedV2(tmpPath("big.json")), CalibrationError,
               CalErrCode::Oversize);
-  // A file at exactly the limit that is valid JSON passes the size gate (the
-  // padding lives inside provenance, which carries free-form strings).
   std::string pad(minimalDoc());
-  pad.resize(pad.size() - 1); // drop the closing brace, then append a field
+  pad.resize(pad.size() - 1);
   pad += ",\"provenance\":{\"padding\":\"";
   pad += std::string(kMaxFileBytes - pad.size() - 3, 'x');
   pad += "\"}}";

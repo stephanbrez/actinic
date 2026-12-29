@@ -107,7 +107,6 @@ REAL_NO_ANALYSIS_PROOF = (
 REAL_PORT_INPUTS = PORT_INPUTS
 
 REAL_CONFIGS = (
-    # (suffix, config dict without local bounds; NegPy analyses the bounds)
     ("xtalk_off", lambda stock: {"crosstalk_strength": 0.0}),
     (
         "ektar_trims",
@@ -225,8 +224,6 @@ def _real_mode(args, revision, env):
         """One scan x config: NegPy analysis for bounds, then the fixed golden run."""
         name = f"{stem}_{suffix}"
         image = loaded[stem]
-        # Analysis run: local bounds uninitialized, NegPy's real analyze function
-        # on this config's unmixed meter grid (processor.py analyze_base).
         analysis_cfg = env.ProcessConfig(**cfg_dict)
         if analysis_cfg.is_local_initialized:
             raise SystemExit(
@@ -249,7 +246,6 @@ def _real_mode(args, revision, env):
                 f"{name}: analysis produced all-zero floors; NegPy would re-analyze the golden"
             )
 
-        # Golden run: the analysed pre-trim bounds become the fixed calibration.
         config = env.ProcessConfig(
             **dict(cfg_dict, local_floors=tuple(an_pre), local_ceils=tuple(an_pre_c))
         )
@@ -407,7 +403,6 @@ def _real_mode(args, revision, env):
         )
         return
 
-    # --check: recompute from the scans and compare; never writes.
     stored_index = json.loads((args.destination / "index.json").read_text())
     failures = []
     for key in (
@@ -1123,7 +1118,6 @@ def main():
         )
         return
 
-    # --check: recompute and compare; never writes.
     failures = []
     errors = {}
     stored_index = json.loads((args.destination / "index.json").read_text())

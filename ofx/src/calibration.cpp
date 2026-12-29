@@ -30,8 +30,6 @@ std::string numText(const Json &v) {
   return v.isNumber() ? std::to_string(v.number) : std::string("(not a number)");
 }
 
-// ---- field helpers ---------------------------------------------------------
-
 const Json &requiredField(const Json &doc, const char *key) {
   const Json *v = doc.find(key);
   if (!v) fail(CalErrCode::MissingField, std::string("missing required field '") + key + "'");
@@ -123,8 +121,6 @@ void checkNeutralAxis(const Json &v, const char *key, int depth) {
   }
 }
 
-// ---- document validation ---------------------------------------------------
-
 constexpr const char *kTopLevelFields[] = {
     "schema_version", "process_mode", "bounds",         "white_point_offset",
     "black_point_offset", "white_point_trim", "black_point_trim",
@@ -210,8 +206,6 @@ CalibrationV2 validateDoc(const Json &doc) {
   const Json &mode = requiredField(doc, "process_mode");
   if (mode.type != JsonType::String)
     fail(CalErrCode::WrongType, "field 'process_mode' must be a string");
-  // E6/Transparency is a user-accepted Phase 2 non-goal (mission decision);
-  // rejected distinctly so a slide calibration never silently renders as C41.
   if (mode.str == "Transparency" || mode.str == "E6" || mode.str == "E-6")
     fail(CalErrCode::UnsupportedProcessMode,
          "process_mode '" + mode.str +
@@ -233,8 +227,6 @@ CalibrationV2 validateDoc(const Json &doc) {
                "' (allowed: floors, ceils, manual_dmax, manual_dmin)");
   requiredArray(bounds, "floors", out.floors, 3, kDensityMin, kDensityMax);
   requiredArray(bounds, "ceils", out.ceils, 3, kDensityMin, kDensityMax);
-  // All-zero floors is NegPy's "uninitialized" sentinel (models.py:335-337):
-  // the plugin would pass through uncalibrated, so the schema rejects it.
   if (out.floors[0] == 0.0 && out.floors[1] == 0.0 && out.floors[2] == 0.0)
     fail(CalErrCode::AllZeroFloors,
          "bounds.floors are all zero: NegPy treats that as an uninitialized calibration "

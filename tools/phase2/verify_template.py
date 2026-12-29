@@ -85,16 +85,13 @@ def scan_drp(path: Path) -> dict[str, Any]:
         "provContentSha256": re.compile(r"provContentSha256[^0-9a-f]{0,8}([0-9a-f]{64})"),
     }
 
-    def scan_text(text: str, source: str) -> bool:
-        hit = False
+    def scan_text(text: str, source: str) -> None:
         for key, rx in patterns.items():
             if found[key] is None:
                 m = rx.search(text)
                 if m:
                     found[key] = m.group(1)
                     found["source"] = source
-                    hit = True
-        return hit
 
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as zf:
@@ -103,9 +100,7 @@ def scan_drp(path: Path) -> dict[str, Any]:
                     continue
                 with zf.open(info) as fh:
                     text = fh.read().decode("utf-8", errors="ignore")
-                if scan_text(text, f"zip:{info.filename}"):
-                    # Keep scanning: later members may carry the other field.
-                    pass
+                scan_text(text, f"zip:{info.filename}")
         found["format"] = "zip"
         return found
     try:
@@ -113,7 +108,8 @@ def scan_drp(path: Path) -> dict[str, Any]:
     except OSError as exc:
         found["format"] = f"unreadable: {exc}"
         return found
-    if scan_text(text, "raw"):
+    scan_text(text, "raw")
+    if found["source"] == "raw":
         found["format"] = "raw-text"
     else:
         found["format"] = "unparsed (no readable param fields; manifest is the record)"

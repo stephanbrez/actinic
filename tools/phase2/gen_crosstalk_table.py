@@ -23,7 +23,6 @@ from pathlib import Path
 
 
 def _fmt(v: float) -> str:
-    # repr() gives the shortest string that round-trips to the same float64.
     return repr(float(v))
 
 
@@ -39,9 +38,6 @@ def _table_text(data: dict) -> str:
         "",
         "namespace actinic {",
         "",
-        "// One bundled profile: display `name`, the film `process` it was derived for",
-        "// (CrosstalkProfiles._scan_processes, absent key = Color Negative), and the flat",
-        "// row-major 3x3 matrix.",
         "struct CrosstalkProfileEntry {",
         "  const char *name;",
         "  const char *process;",
@@ -76,10 +72,9 @@ def _table_text(data: dict) -> str:
         lines.append(f"    {{{json.dumps(old)}, {json.dumps(new)}}},")
     lines += [
         "};",
+        "}",
         "",
-        "} // namespace actinic",
-        "",
-        "#endif // ACTINIC_CROSSTALK_TABLE_GEN_H",
+        "#endif",
     ]
     return "\n".join(lines) + "\n"
 

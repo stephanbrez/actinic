@@ -1,17 +1,3 @@
-// VAL-CROSS-001: feeds every generated calibration JSON through the plugin's
-// real chain -- parseCalibrationV2 -> mapCalibrationToParams -> configFromParams
-// -> renderDevelopWindow (the entry the OFX render action calls) -- and compares
-// the rendered RGB against the NegPy normalized goldens. Also runs the
-// hand-authored schema-doc JSON (a pixel at T = 10^floor_c must normalize to 0
-// and T = 10^ceil_c to 1 per channel, crosstalk off, no trims) and, on demand,
-// the floors/ceils mutation check (the import must fail parity when the JSON's
-// bounds are swapped).
-//
-//   actinic_cross_check <fixtures-dir> [--report <file.json>]
-//   actinic_cross_check <fixtures-dir> --expect-mutation floors-ceils
-//
-// Exit 0: all cases pass (or, with --expect-mutation, the mutated case fails
-// parity, i.e. the mutation is caught). Exit 1 otherwise.
 #include "calibration.hpp"
 #include "develop.hpp"
 #include "json.hpp"
@@ -113,8 +99,6 @@ std::string stageJson(const char *name, const StageStat &s) {
   return o.str();
 }
 
-// One case: the JSON through parse -> params -> render vs the golden array.
-// `mutateFloorsCeils` swaps the bounds arrays before parsing (mutation check).
 StageStat runCase(const std::string &fixtures, const std::string &name, const NpyArray &input,
                   const NpyArray &golden, bool mutateFloorsCeils, std::string *failure) {
   const std::string path = fixtures + "/calibrations/" + name + ".json";
@@ -125,8 +109,6 @@ StageStat runCase(const std::string &fixtures, const std::string &name, const Np
   }
   StageStat stat;
   if (mutateFloorsCeils) {
-    // Swap the bounds arrays in the DOM and re-serialize: the importer must
-    // fail the parity check on the swapped document.
     Json doc = parseJson(text);
     Json *bounds = nullptr;
     for (auto &kv : doc.obj)
@@ -184,8 +166,6 @@ StageStat runCase(const std::string &fixtures, const std::string &name, const Np
   return stat;
 }
 
-// The hand-authored JSON from the schema doc text: pixels at T = 10^floor_c
-// normalize to 0 and T = 10^ceil_c to 1, per channel.
 bool runHandwritten(const std::string &fixtures, double *floorErr, double *ceilErr,
                     std::string *failure) {
   const std::string path = fixtures + "/schema-v2/handwritten.json";
@@ -197,13 +177,12 @@ bool runHandwritten(const std::string &fixtures, double *floorErr, double *ceilE
   try {
     const CalibrationV2 cal = parseCalibrationV2(text);
     const DevelopParamValues values = mapCalibrationToParams(cal, path, "handwritten", sha256Hex(text));
-    // Six pixels: pixel 0 carries T = 10^floor_c per channel, pixel 1 T = 10^ceil_c.
     float src[8];
     for (int c = 0; c < 3; ++c) {
       src[0 + c] = static_cast<float>(std::pow(10.0, cal.floors[c]));
       src[4 + c] = static_cast<float>(std::pow(10.0, cal.ceils[c]));
     }
-    src[3] = src[7] = 1.0f; // alpha
+    src[3] = src[7] = 1.0f;
     float out[8] = {};
     const int st = renderDevelopWindow(src, 16, out, 16, PixelWindow{0, 0, 2, 1}, values.dev, 1.0);
     if (st != 0) {
@@ -227,7 +206,7 @@ bool runHandwritten(const std::string &fixtures, double *floorErr, double *ceilE
   }
 }
 
-} // namespace
+}
 
 int main(int argc, char **argv) {
   std::string fixtures, reportPath, mutation;
@@ -274,8 +253,6 @@ int main(int argc, char **argv) {
   bool allPass = true;
 
   if (mutationMode) {
-    // Mutation check: swap floors/ceils in one generated JSON; the runner must
-    // fail that case's parity (VAL-CROSS-001).
     const std::string name = "gray_ramp_64";
     const auto inputIt = goldens.find(name + "_input");
     const auto goldenIt = goldens.find(name + "_normalized");

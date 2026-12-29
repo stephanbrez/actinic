@@ -1,10 +1,3 @@
-// Prints the frozen param table as Markdown for docs/phase2/calibration-schema.md
-// (VAL-OFX-002 evidence: "a generated param table"). Run:
-//
-//   ./build/actinic_param_doc
-//
-// and commit the output. The table is generated from the same spec table the
-// descriptor iterates (develop_params.hpp), so it cannot drift from the plugin.
 #include "build_id.h"
 #include "develop_params.hpp"
 
@@ -43,7 +36,7 @@ std::string optionsText(const ParamSpec &s) {
   return out.empty() ? "(see below)" : out;
 }
 
-} // namespace
+}
 
 int main() {
   std::printf("| param id | type | default | range (documented) | display range |\n");
@@ -86,7 +79,6 @@ int main() {
   std::printf("| `%s` | push button | runs the one-edit-block import (VAL-CAL-002) |\n",
               kParamImportBtn);
   std::printf("| `%s` | push button | runs Analyze (VAL-OFX-004) |\n", kParamAnalyzeBtn);
-  // The concrete build id changes with every commit; the doc records the form.
   std::printf("| `%s` | string (read-only) | default `actinic-p2-<git8>+<srcsha8>`, computed at "
               "configure time |\n",
               kParamBuildId);

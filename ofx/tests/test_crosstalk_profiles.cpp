@@ -1,7 +1,3 @@
-// VAL-PORT-004: the bundled profile table equals the NegPy-side extraction
-// (fixtures/phase2/crosstalk.json, produced by NegPy's own CrosstalkProfiles
-// parser and re-verified against the pinned TOMLs by reference.py --check),
-// including the built-in default and the legacy renames.
 #include "crosstalk_profiles.hpp"
 #include "crosstalk_table.gen.h"
 #include "json.hpp"
@@ -29,7 +25,7 @@ const char *fixtureDir() {
 
 const Json *field(const Json &obj, const char *key) { return obj.find(key); }
 
-} // namespace
+}
 
 int main() {
   std::ifstream f(std::string(fixtureDir()) + "/crosstalk.json");
@@ -39,7 +35,7 @@ int main() {
   const Json data = parseJson(ss.str());
 
   const Json *commit = field(data, "negpy_commit");
-  CHECK(commit && commit->str == kPin); // the fixture is from the pinned parse
+  CHECK(commit && commit->str == kPin);
   const Json *profiles = field(data, "profiles");
   CHECK(profiles && profiles->type == JsonType::Object);
   const Json *defName = field(data, "default_name");
@@ -49,9 +45,6 @@ int main() {
   CHECK(defMatrix && defMatrix->type == JsonType::Array && defMatrix->arr.size() == 9);
   CHECK(renames && renames->type == JsonType::Object);
 
-  // Every fixture profile is in the table with the same name, process and
-  // (bit-equal) values -- the generator/check chain is
-  // pinned TOMLs --(NegPy parser)--> crosstalk.json --(gen script)--> table.
   for (const auto &entry : profiles->obj) {
     const Json &p = entry.second;
     const Json *proc = field(p, "process");
@@ -68,7 +61,6 @@ int main() {
     }
   }
 
-  // No extra profiles in the table, and the count matches.
   size_t tableCount = sizeof(kCrosstalkProfiles) / sizeof(kCrosstalkProfiles[0]);
   CHECK(tableCount == profiles->obj.size());
   std::set<std::string> fixtureNames;
@@ -96,7 +88,6 @@ int main() {
     CHECK(std::string(found->name) == r.second.str);
   }
 
-  // Unknown names resolve to nothing (no user-profile directory in the port).
   CHECK(!findCrosstalkProfile("Not A Profile").has_value());
   CHECK(!findCrosstalkProfile("").has_value());
 

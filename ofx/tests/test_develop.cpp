@@ -1,7 +1,3 @@
-// VAL-OFX-002/003, VAL-CAL-002: the pure param mapping and config building, the
-// uncalibrated pass-through (every trigger, bit-exact), FFI-error surfacing,
-// the render log payload fields, and one golden case through the full
-// parse -> params -> render chain the OFX actions use.
 #include "calibration.hpp"
 #include "develop.hpp"
 #include "develop_params.hpp"
@@ -49,7 +45,7 @@ void testMapping() {
   const DevelopParamValues v =
       mapCalibrationToParams(fullCalibration(), "/scans/roll1.json", "2026-12-21T10:00:00Z",
                              "abcd1234ef567890");
-  CHECK(v.dev.fixed); // Import always lands in Fixed mode
+  CHECK(v.dev.fixed);
   CHECK(v.dev.process_mode == ProcessMode::BW);
   CHECK(v.dev.floors[0] == -3.2 && v.dev.ceils[2] == -0.12);
   CHECK(v.dev.manual_dmax_enable && v.dev.manual_dmax[1] == -3.3);
@@ -65,14 +61,13 @@ void testMapping() {
   CHECK(v.prov_meta.find("coolscan") != std::string::npos);
   CHECK(v.carried_metrics.find("pre_trim_floors") != std::string::npos);
   CHECK(v.carried_metrics.find("neutral_axis") != std::string::npos);
-  // Carried metrics persist even though Phase 2 math never reads them.
   CHECK(v.carried_metrics.find("anchor") != std::string::npos);
 
   const DevelopParamValues minimal = mapCalibrationToParams(
       parseCalibrationV2("{\"schema_version\":2,\"process_mode\":\"Color Negative\",\"bounds\":"
                          "{\"floors\":[-1,-2,-3],\"ceils\":[0,0,0]}}"),
       "x.json", "t", "sha");
-  CHECK(minimal.prov_meta.empty()); // absent provenance stays empty
+  CHECK(minimal.prov_meta.empty());
   CHECK(minimal.carried_metrics.empty());
   CHECK(minimal.dev.crosstalk_profile == "Generic C41");
   CHECK(minimal.dev.crosstalk_strength == 0.0);
@@ -94,7 +89,6 @@ void testConfigFromParams() {
   CHECK(!base.has_crosstalk_matrix && base.crosstalk_strength == 0.0);
   CHECK(base.crosstalk_process == "Color Negative");
 
-  // Generic C41 resolves to DEFAULT_CROSSTALK_MATRIX with process Color Negative.
   p.crosstalk_profile = "Generic C41";
   p.crosstalk_strength = 0.5;
   const NormalizationConfig generic = configFromParams(p);
@@ -102,12 +96,10 @@ void testConfigFromParams() {
   CHECK(generic.crosstalk_matrix[0] == 1.0 && generic.crosstalk_matrix[1] == -0.05);
   CHECK(generic.crosstalk_process == "Color Negative");
 
-  // A stock profile bakes its own matrix + process.
   p.crosstalk_profile = "Kodak Ektar 100 (approx)";
   const NormalizationConfig ektar = configFromParams(p);
   CHECK(ektar.has_crosstalk_matrix && ektar.crosstalk_process == "Color Negative");
 
-  // None and unknown names leave the unmix off regardless of strength.
   p.crosstalk_profile = "None";
   CHECK(!configFromParams(p).has_crosstalk_matrix);
   p.crosstalk_profile = "";
@@ -115,7 +107,6 @@ void testConfigFromParams() {
   p.crosstalk_profile = "Not a profile";
   CHECK(!configFromParams(p).has_crosstalk_matrix);
 
-  // Manual enables + trims land in the config.
   p.crosstalk_profile = "None";
   p.manual_dmax_enable = true;
   p.manual_dmin_enable = true;
@@ -137,7 +128,7 @@ void testStatusAndSpanWarning() {
   DevelopParams p;
   CHECK(developStatus(p) ==
         "Uncalibrated: calibration mode is Uncalibrated; render passes the source through");
-  p.fixed = true; // all-zero floors
+  p.fixed = true;
   CHECK(developStatus(p) ==
         "Uncalibrated: all-zero floors (NegPy's uninitialized sentinel); render passes the "
         "source through");
@@ -147,7 +138,7 @@ void testStatusAndSpanWarning() {
   const double ceils[3] = {0.0, -0.06, -0.12};
   std::memcpy(p.floors, floors, sizeof floors);
   std::memcpy(p.ceils, ceils, sizeof ceils);
-  p.ceils[0] = -3.2; // degenerate span channel 0 (f32 span 0)
+  p.ceils[0] = -3.2;
   const std::string warn = developSpanWarning(p);
   CHECK(warn.find("degenerate bounds span") != std::string::npos);
   CHECK(warn.find("channel(s) R") != std::string::npos);
@@ -156,8 +147,6 @@ void testStatusAndSpanWarning() {
   p.ceils[0] = 0.0;
   CHECK(developSpanWarning(p).empty());
 }
-
-// ---------- uncalibrated pass-through: exact for every trigger ----------
 
 std::vector<float> makeImage(int w, int h) {
   std::vector<float> img(static_cast<size_t>(w) * h * 4);
@@ -185,27 +174,25 @@ void checkPassThrough(const DevelopParams &p) {
 
 void testUncalibratedIdentity() {
   DevelopParams p;
-  checkPassThrough(p); // mode Uncalibrated
-  p.fixed = true;      // Fixed with all-zero floors
+  checkPassThrough(p);
+  p.fixed = true;
   checkPassThrough(p);
   p.floors[1] = std::nan("");
-  checkPassThrough(p); // non-finite floor
+  checkPassThrough(p);
   p.floors[1] = -3.1;
   p.ceils[2] = std::numeric_limits<float>::infinity();
-  checkPassThrough(p); // non-finite ceil
+  checkPassThrough(p);
   p.ceils[2] = -0.12;
   p.manual_dmax_enable = true;
   p.manual_dmax[0] = std::nan("");
-  checkPassThrough(p); // non-finite manual Dmax
+  checkPassThrough(p);
   p.manual_dmax[0] = -3.4;
   p.manual_dmin_enable = true;
   p.manual_dmin[1] = std::nan("");
-  checkPassThrough(p); // non-finite manual Dmin
+  checkPassThrough(p);
 }
 
 void testFfiErrorSurfacing() {
-  // Error injection at the FFI boundary: the seam reports the error code and
-  // never writes the destination (failed render, no garbage pixels).
   DevelopParams p;
   p.fixed = true;
   const double floors[3] = {-3.2, -3.1, -3.0};
@@ -242,7 +229,6 @@ void testRenderLogPayload() {
   const Json &scale = *j.find("scale");
   CHECK(scale.arr[0].number == 2.0 && scale.arr[1].number == 2.0);
   CHECK(j.find("calibrated")->boolean);
-  // No provenance -> the literal "none".
   CHECK(parseJson("{" + developRenderLogPayload(p, "1", "", PixelWindow{0, 0, 1, 1},
                                                 PixelWindow{0, 0, 1, 1}, 1.0, 1.0) + "}")
             .find("provSha256")
@@ -251,7 +237,7 @@ void testRenderLogPayload() {
 
 void testCrosstalkChoices() {
   const std::vector<std::string> choices = crosstalkProfileChoices();
-  CHECK(choices.size() >= 24); // None + Generic C41 + 22 bundled TOML profiles
+  CHECK(choices.size() >= 24);
   CHECK(choices[0] == "None");
   CHECK(choices[1] == "Generic C41");
   CHECK(crosstalkProfileIndex("None") == 0);
@@ -259,7 +245,6 @@ void testCrosstalkChoices() {
   CHECK(crosstalkProfileIndex("nope") == -1);
 }
 
-// One golden case through the full chain: calibration JSON -> params -> render.
 void testGoldenCaseThroughParams() {
   const std::string dir = fixtureDir();
   const LoadedCalibrationV2 loaded = loadCalibrationFileDetailedV2(dir + "/calibrations/gray_ramp_64.json");
@@ -293,7 +278,7 @@ void testGoldenCaseThroughParams() {
   CHECK(worst <= 1e-6);
 }
 
-} // namespace
+}
 
 int main() {
   testMapping();

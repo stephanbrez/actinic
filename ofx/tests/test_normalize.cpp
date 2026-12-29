@@ -1,6 +1,3 @@
-// VAL-PORT-003 (bounds precedence + f32 cast), VAL-PORT-004 (matrix resolve,
-// gating, neutral preservation), VAL-PORT-005 (edge-value table vs the NegPy
-// goldens, alpha pass-through), VAL-PORT-006 (affine fit, no clamp).
 #include "normalize.hpp"
 #include "render_core.hpp"
 #include "test_util.hpp"
@@ -40,8 +37,6 @@ NormalizationConfig baseConfig() {
   return c;
 }
 
-// ---------- VAL-PORT-003: bounds resolution ----------
-
 void testBoundsNoOverrides() {
   const NormalizationConfig c = baseConfig();
   const ResolvedBounds b = resolveBounds(c);
@@ -60,7 +55,7 @@ void testManualDminReplacesCeilsOnly() {
   std::memcpy(c.manual_dmin, dmin, sizeof dmin);
   const ResolvedBounds b = resolveBounds(c);
   for (int i = 0; i < 3; ++i) {
-    CHECK(bitEqual(b.floors[i], c.local_floors[i])); // floors untouched
+    CHECK(bitEqual(b.floors[i], c.local_floors[i]));
     CHECK(bitEqual(b.ceils[i], dmin[i]));
   }
 }
@@ -73,7 +68,7 @@ void testManualDmaxReplacesFloorsOnly() {
   const ResolvedBounds b = resolveBounds(c);
   for (int i = 0; i < 3; ++i) {
     CHECK(bitEqual(b.floors[i], dmax[i]));
-    CHECK(bitEqual(b.ceils[i], c.local_ceils[i])); // ceils untouched
+    CHECK(bitEqual(b.ceils[i], c.local_ceils[i]));
   }
 }
 
@@ -87,9 +82,9 @@ void testManualBothAndTrims() {
   std::memcpy(c.manual_dmin, dmin, sizeof dmin);
   c.white_point_offset = -0.05;
   c.black_point_offset = 0.04;
-  c.white_point_trim[0] = 0.03;  // red
-  c.white_point_trim[2] = -0.02; // blue
-  c.black_point_trim[1] = 0.02;  // green
+  c.white_point_trim[0] = 0.03;
+  c.white_point_trim[2] = -0.02;
+  c.black_point_trim[1] = 0.02;
   const ResolvedBounds b = resolveBounds(c);
   const double wp3[3] = {-0.05 + 0.03, -0.05 + 0.0, -0.05 + -0.02};
   const double bp3[3] = {0.04 + 0.0, 0.04 + 0.02, 0.04 + 0.0};
@@ -129,18 +124,16 @@ void testF32CastOfBounds() {
 }
 
 void testCalibrationPredicate() {
-  CHECK(!calibrationIsCalibrated(NormalizationConfig{})); // all-zero floors
+  CHECK(!calibrationIsCalibrated(NormalizationConfig{}));
   CHECK(calibrationIsCalibrated(baseConfig()));
   NormalizationConfig c = baseConfig();
   c.local_ceils[1] = std::numeric_limits<double>::quiet_NaN();
-  CHECK(!calibrationIsCalibrated(c)); // non-finite bounds are uncalibrated
+  CHECK(!calibrationIsCalibrated(c));
   c = baseConfig();
   c.has_manual_dmax = true;
   c.manual_dmax[2] = std::numeric_limits<double>::infinity();
   CHECK(!calibrationIsCalibrated(c));
 }
-
-// ---------- VAL-PORT-004: crosstalk matrix resolution ----------
 
 std::array<double, 9> expectedResolve(const double m[9], double s) {
   // The normalization.py:196-201 arithmetic, written out independently.
@@ -159,15 +152,13 @@ void testStrengthZeroIsIdentity() {
   NormalizationConfig c = baseConfig();
   c.crosstalk_strength = 0.0;
   c.has_crosstalk_matrix = true;
-  for (int i = 0; i < 9; ++i) c.crosstalk_matrix[i] = 0.5; // even a baked matrix
-  CHECK(!resolveCrosstalkMatrixF64(c).has_value()); // strength <= 0 -> none
+  for (int i = 0; i < 9; ++i) c.crosstalk_matrix[i] = 0.5;
+  CHECK(!resolveCrosstalkMatrixF64(c).has_value());
   const NormParams p = makeNormParams(c);
   CHECK(!p.unmix);
 }
 
 void testResolveMatchesFormula() {
-  // Generic C41 (no baked matrix -> DEFAULT_CROSSTALK_MATRIX) and a baked stock
-  // profile, at partial and full strength.
   const double stock[9] = {1.0, -0.0739, -0.0004, -0.0972, 1.0, -0.0692, -0.1037, 0.0157, 1.0};
   for (int variant = 0; variant < 2; ++variant) {
     NormalizationConfig c = baseConfig();
@@ -238,7 +229,7 @@ void testNeutralPreservation() {
   std::memcpy(c.crosstalk_matrix, ektar, sizeof ektar);
   const NormParams p = makeNormParams(c);
   CHECK(p.unmix);
-  for (float v : {1e-6f, 1e-3f, 0.25f, 0.5f, 1.0f, 2.0f}) { // logs -6..0.3
+  for (float v : {1e-6f, 1e-3f, 0.25f, 0.5f, 1.0f, 2.0f}) {
     const float in[4] = {v, v, v, 1.0f};
     float openLog[3], unmixed[3], normalized[3];
     CHECK(normalizeStages(in, 3, p, openLog, unmixed, normalized) == 0);
@@ -249,8 +240,6 @@ void testNeutralPreservation() {
     CHECK(spread <= 1e-6f * std::max(1.0f, std::fabs(unmixed[0])));
   }
 }
-
-// ---------- VAL-PORT-005: edge values vs the NegPy goldens ----------
 
 const char *fixtureDir() {
   const char *d = std::getenv("ACTINIC_FIXTURE_DIR");
@@ -282,12 +271,11 @@ void testEdgeValueTable() {
     const int px = expectedPx[i];
     for (int c = 0; c < 3; ++c) CHECK(gOpen[px * 3 + c] == expectedOpen[i]);
   }
-  for (int px : {4, 5}) // T > 1 -> positive log, no upper clamp
+  for (int px : {4, 5})
     for (int c = 0; c < 3; ++c) CHECK(gOpen[px * 3 + c] > 0.0f);
   for (int px = 0; px < 12; ++px)
     for (int c = 0; c < 3; ++c) CHECK(std::isfinite(gNorm[px * 3 + c]));
 
-  // The port reproduces every special pixel bit-exactly, per stage.
   const NormParams p = makeNormParams(baseConfig());
   const size_t n3 = in.data.size();
   std::vector<float> openLog(n3), unmixed(n3), normalized(n3);
@@ -304,15 +292,12 @@ void testEdgeValueTable() {
 }
 
 void testAlphaPassThrough() {
-  // Alpha is untouched by every stage (NegPy images have no alpha; the port
-  // copies the source channel verbatim).
   const NormParams p = makeNormParams(baseConfig());
   const float src[16] = {0.0f, 0.5f, 4.0f, 0.25f,     std::nanf(""), -0.1f, 1.0f, -3.0f,
                          1e-8f, 2.0f, 0.99f, 1e30f,    0.0f, 1.0f, 0.5f, std::nanf("")};
   float dst[16] = {};
   CHECK(normalizeRGBA(src, dst, 4, p) == 0);
   for (int i = 0; i < 4; ++i) CHECK(bitEqual(dst[i * 4 + 3], src[i * 4 + 3]));
-  // And through the window seam.
   std::vector<float> big(5 * 4 * 4);
   for (size_t i = 0; i < big.size(); i += 4) {
     big[i] = 0.3f; big[i + 1] = 0.2f; big[i + 2] = 0.1f; big[i + 3] = -7.5f;
@@ -325,11 +310,7 @@ void testAlphaPassThrough() {
       CHECK(bitEqual(out[(y * 5 + x) * 4 + 3], -7.5f));
 }
 
-// ---------- VAL-PORT-006: affine in log10 T, no clamp ----------
-
 void testAffineFit() {
-  // >= 1000 samples spanning 1e-5..10 (transmittance), crosstalk off: each
-  // channel is (log10 T - floor)/(ceil - floor), slope 1/(ceil - floor).
   const int kN = 1001;
   std::vector<float> rgb(static_cast<size_t>(kN) * 3);
   for (int i = 0; i < kN; ++i) {
@@ -367,7 +348,6 @@ void testAffineFit() {
     const double denom = kernelDenom(ch);
     const double slope = (kN * sxy - sx * sy) / (kN * sxx - sx * sx);
     const double intercept = (sy - slope * sx) / kN;
-    // Residual against the fitted line, max over all samples.
     double worst = 0.0;
     for (int i = 0; i < kN; ++i) {
       const double x = openLog[i * 3 + ch];
@@ -379,18 +359,15 @@ void testAffineFit() {
     CHECK(std::fabs(intercept - (-static_cast<double>(b.floors[ch]) / denom)) <=
           1e-6 * std::max(1.0, std::fabs(-static_cast<double>(b.floors[ch]) / denom)));
   }
-  // Outputs observed outside [0, 1]: no clamp anywhere in the render path.
   CHECK(minY < 0.0);
   CHECK(maxY > 1.0);
 }
 
 void testAffineFitWithCrosstalk() {
-  // With crosstalk on, the output is affine in the UNMIXED log.
   const int kN = 501;
   std::vector<float> rgb(static_cast<size_t>(kN) * 3);
   for (int i = 0; i < kN; ++i) {
     const double t = 1e-5 * std::pow(10.0 / 1e-5, static_cast<double>(i) / (kN - 1));
-    // Give the channels different densities so the unmix actually mixes.
     const float v = static_cast<float>(t);
     rgb[i * 3 + 0] = v;
     rgb[i * 3 + 1] = static_cast<float>(t * 0.8);
@@ -428,7 +405,7 @@ void testAffineFitWithCrosstalk() {
   }
 }
 
-} // namespace
+}
 
 int main() {
   testBoundsNoOverrides();

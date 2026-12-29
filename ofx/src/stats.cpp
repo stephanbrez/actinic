@@ -9,7 +9,6 @@ RenderDiagnostics imageDiagnostics(const float *base, int rowBytes, int x0, int 
   for (int c = 0; c < 3; ++c) s.clipFraction[c] = std::nan("");
   if (!base || x1 <= x0 || y1 <= y0) return s;
 
-  // Sample counts over every RGB sample of the window (alpha ignored).
   for (int y = y0; y < y1; ++y) {
     const float *row = reinterpret_cast<const float *>(reinterpret_cast<const char *>(base) +
                                                        static_cast<long long>(y) * rowBytes);
@@ -36,8 +35,6 @@ RenderDiagnostics imageDiagnostics(const float *base, int rowBytes, int x0, int 
   const int cy0 = y0 + cutH, cy1 = y1 - cutH;
   const int cx0 = x0 + cutW, cx1 = x1 - cutW;
   constexpr float kClipLevel = 0.99f;
-  // rows/cols are the STEP-4 sequence lengths (NegPy: (y1..y2).step_by(4).len()
-  // and (x1..x2).step_by(4).len()); n = rows * cols.
   long long colsPerRow = 0;
   for (int x = cx0; x < cx1; x += 4) ++colsPerRow;
   long long rows = 0;

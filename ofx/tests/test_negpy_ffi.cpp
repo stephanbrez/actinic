@@ -1,7 +1,3 @@
-// VAL-FFI-002/003: the negpy_ffi C ABI exercised from C++ over the real
-// staticlib: bad-input error codes without a crash, and a concurrency test
-// (>=8 threads x >=50 iterations, mixed buffer sizes) bit-exact vs a serial
-// run. Run under both the plain and the TSan build (ctest test_negpy_ffi).
 #include "negpy_ffi.h"
 
 #include <atomic>
@@ -29,8 +25,6 @@ const float kMatrix[9] = {1.0f, 0.0f, 0.0f, 0.25f, 0.75f,
 const float kFloors[3] = {-2.5f, -2.0f, -3.0f};
 const float kCeils[3] = {0.0f, -0.5f, 1.0f};
 
-// Deterministic pseudo-values with the kernel edge cases sprinkled in:
-// below-floor, tiny positive, > 1 (unclamped), +inf, NaN.
 float sample(size_t i) {
   const uint32_t h = static_cast<uint32_t>(i) * 2654435761u;
   float v = static_cast<float>(h % 2001u) / 1000.0f - 1.0f;
@@ -48,7 +42,6 @@ void bad_input_tests() {
   float dst[12];
   for (float &v : dst) v = 7.5f;
 
-  // Null pointers.
   CHECK(negpy_log_density_open(nullptr, 9, dst, 9) == NEGPY_ERR_NULL_PTR);
   CHECK(negpy_log_density_open(img, 9, nullptr, 9) == NEGPY_ERR_NULL_PTR);
   CHECK(negpy_unmix_log(img, 9, nullptr, 9, dst, 9) == NEGPY_ERR_NULL_PTR);
@@ -60,7 +53,6 @@ void bad_input_tests() {
   CHECK(negpy_normalize_log_image(img, 9, kFloors, 3, kCeils, 3, nullptr, 9) ==
         NEGPY_ERR_NULL_PTR);
 
-  // Zero length.
   CHECK(negpy_log_density_open(img, 0, dst, 0) == NEGPY_ERR_EMPTY);
   CHECK(negpy_unmix_log(img, 0, kMatrix, 9, dst, 0) == NEGPY_ERR_EMPTY);
   CHECK(negpy_normalize_log_image(img, 0, kFloors, 3, kCeils, 3, dst, 0) ==
@@ -73,10 +65,8 @@ void bad_input_tests() {
         NEGPY_ERR_LENGTH_MISMATCH);
   CHECK(negpy_normalize_log_image(img, 6, kFloors, 3, kCeils, 3, dst, 12) ==
         NEGPY_ERR_LENGTH_MISMATCH);
-  // dst untouched by every rejected call above.
   for (const float v : dst) CHECK(v == 7.5f);
 
-  // Wrong shapes.
   CHECK(negpy_unmix_log(img, 4, kMatrix, 9, dst, 4) == NEGPY_ERR_BAD_SHAPE);
   CHECK(negpy_normalize_log_image(img, 4, kFloors, 3, kCeils, 3, dst, 4) ==
         NEGPY_ERR_BAD_SHAPE);
@@ -87,13 +77,10 @@ void bad_input_tests() {
   CHECK(negpy_normalize_log_image(img, 9, kFloors, 3, kCeils, 4, dst, 9) ==
         NEGPY_ERR_BAD_SHAPE);
 
-  // Forced panic: contained by catch_unwind, error code, no crash, process
-  // still alive (the checks below run afterwards).
   CHECK(negpy_test_force_panic() == NEGPY_ERR_PANIC);
 }
 
 void sanity_tests() {
-  // Exact-value checks that do not depend on libm quality.
   const float img[6] = {1.0f, -1.0f, 0.0f, 1.0f, 2.0f, 3.0f};
   float dst[6] = {};
   const float identity[9] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
@@ -103,15 +90,13 @@ void sanity_tests() {
   const float ceils[3] = {1.0f, 1.0f, 1.0f};
 
   CHECK(negpy_unmix_log(img, 6, identity, 9, dst, 6) == NEGPY_OK);
-  CHECK(std::memcmp(dst, img, sizeof(img)) == 0);  // identity is a no-op
+  CHECK(std::memcmp(dst, img, sizeof(img)) == 0);
   CHECK(negpy_unmix_log(img, 6, zero, 9, dst, 6) == NEGPY_OK);
   for (const float v : dst) CHECK(v == 0.0f);
 
-  // log10(1.0) == 0 exactly.
   CHECK(negpy_log_density_open(img, 1, dst, 1) == NEGPY_OK);
   CHECK(dst[0] == 0.0f);
 
-  // (v - (-1)) / 2 for v in {-1, 0, 1} is exact: 0, 0.5, 1.
   const float ramp[3] = {-1.0f, 0.0f, 1.0f};
   CHECK(negpy_normalize_log_image(ramp, 3, floors, 3, ceils, 3, dst, 3) ==
         NEGPY_OK);
@@ -121,7 +106,6 @@ void sanity_tests() {
 }
 
 void concurrency_tests() {
-  // Serial reference per size, computed once.
   std::vector<std::vector<float>> refImg(kNumSizes), refOpen(kNumSizes),
       refUnmix(kNumSizes), refNorm(kNumSizes);
   for (size_t s = 0; s < kNumSizes; ++s) {
@@ -139,7 +123,6 @@ void concurrency_tests() {
                                     refNorm[s].data(), n) == NEGPY_OK);
   }
 
-  // 8 threads x 50 iterations over mixed sizes, bit-exact vs serial.
   std::atomic<int> failures{0};
   std::vector<std::thread> threads;
   threads.reserve(kThreads);
@@ -175,7 +158,7 @@ void concurrency_tests() {
   CHECK(failures.load() == 0);
 }
 
-}  // namespace
+}
 
 int main() {
   bad_input_tests();

@@ -6,9 +6,6 @@
 
 namespace actinic {
 
-// One bundled profile: display `name`, the film `process` it was derived for
-// (CrosstalkProfiles._scan_processes, absent key = Color Negative), and the flat
-// row-major 3x3 matrix.
 struct CrosstalkProfileEntry {
   const char *name;
   const char *process;
@@ -58,7 +55,6 @@ inline constexpr const char *kCrosstalkRenames[][2] = {
     {"Kodak Portra 400 (approx)", "Kodak Ektacolor Pro 400 / Portra 400 (approx)"},
     {"Kodak Portra 800 (approx)", "Kodak Ektacolor Pro 800 / Portra 800 (approx)"},
 };
+}
 
-} // namespace actinic
-
-#endif // ACTINIC_CROSSTALK_TABLE_GEN_H
+#endif

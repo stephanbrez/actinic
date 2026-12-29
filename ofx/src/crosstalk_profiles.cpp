@@ -21,11 +21,9 @@ std::optional<CrosstalkProfile> findDirect(const std::string &name) {
   return std::nullopt;
 }
 
-} // namespace
+}
 
 std::optional<CrosstalkProfile> findCrosstalkProfile(const std::string &name) {
-  // Renames first, then the current names (models.py:304-305 applies the rename
-  // to the config field before any lookup).
   for (const auto &r : kCrosstalkRenames)
     if (name == r[0]) return findDirect(r[1]);
   return findDirect(name);
@@ -40,5 +38,4 @@ const char *renamedCrosstalkProfile(const std::string &name) {
     if (name == r[0]) return r[1];
   return nullptr;
 }
-
-} // namespace actinic
+}

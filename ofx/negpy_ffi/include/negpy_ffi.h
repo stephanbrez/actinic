@@ -27,15 +27,13 @@
 extern "C" {
 #endif
 
-/* Error codes returned by every entry point. */
 enum negpy_status {
-  NEGPY_OK = 0,                  /* success */
-  NEGPY_ERR_NULL_PTR = 1,        /* a required pointer argument was NULL */
-  NEGPY_ERR_EMPTY = 2,           /* img_len or dst_len was 0 */
-  NEGPY_ERR_LENGTH_MISMATCH = 3, /* img_len != dst_len */
-  NEGPY_ERR_BAD_SHAPE = 4,       /* img_len not a multiple of 3, matrix_len
-                                    != 9, floors_len != 3, ceils_len != 3 */
-  NEGPY_ERR_PANIC = 5            /* a Rust panic was caught (catch_unwind) */
+  NEGPY_OK = 0,
+  NEGPY_ERR_NULL_PTR = 1,
+  NEGPY_ERR_EMPTY = 2,
+  NEGPY_ERR_LENGTH_MISMATCH = 3,
+  NEGPY_ERR_BAD_SHAPE = 4,
+  NEGPY_ERR_PANIC = 5
 };
 
 /* log_density_open: log10(max(v, 1e-6)) per element, with +inf mapped to 1
@@ -54,20 +52,18 @@ int32_t negpy_unmix_log(const float *img, size_t img_len, const float *matrix,
 
 /* normalize_log_image: (v - floor[c]) / (ceil[c] - floor[c]) per channel,
  * unclamped f32; a span under 1e-6 divides by +-1e-6 by the span's sign
- * (negpy_core analysis.rs:256). `floors`/`ceils` are 3 floats each, positive
- * log10 T. */
+ * (negpy_core analysis.rs:256). `floors`/`ceils` are 3 floats each, signed
+ * +log10(T). */
 int32_t negpy_normalize_log_image(const float *img, size_t img_len,
                                   const float *floors, size_t floors_len,
                                   const float *ceils, size_t ceils_len,
                                   float *dst, size_t dst_len);
 
-/* Test-only: forces a panic inside the guarded body to prove that
- * catch_unwind contains Rust panics (returns NEGPY_ERR_PANIC, no unwind
- * across the FFI boundary). Never called by the plugin. */
+/* Test-only: verifies catch_unwind returns NEGPY_ERR_PANIC across the C ABI. */
 int32_t negpy_test_force_panic(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* NEGPY_FFI_H */
+#endif

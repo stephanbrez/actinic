@@ -1,7 +1,3 @@
-// VAL-PORT-007: the normalization render is window/tile invariant and
-// deterministic. Byte-compares (memcmp) a full-window render against
-// reassemblies from arbitrary sub-windows, repeated renders, and renders with
-// the render-scale argument varied.
 #include "normalize.hpp"
 #include "render_core.hpp"
 #include "test_util.hpp"
@@ -18,13 +14,11 @@ using namespace actinic;
 
 namespace {
 
-constexpr int kW = 17; // odd sizes on purpose
+constexpr int kW = 17;
 constexpr int kH = 13;
-constexpr int kStrideFloats = kW * 4 + 7; // padded rows: catch stride bugs
+constexpr int kStrideFloats = kW * 4 + 7;
 
 NormalizationConfig testConfig() {
-  // Unmix path ON (worst case for window invariance) with the golden base
-  // bounds.
   NormalizationConfig c;
   double floors[3] = {-3.2, -3.1, -3.0};
   double ceils[3] = {0.0, -0.06, -0.12};
@@ -43,12 +37,12 @@ std::vector<float> makeImage() {
   for (int y = 0; y < kH; ++y) {
     for (int x = 0; x < kW; ++x) {
       seed = seed * 1103515245u + 12345u;
-      float v = static_cast<float>(seed % 2000) / 1000.0f - 0.9f; // -0.9..1.1
+      float v = static_cast<float>(seed % 2000) / 1000.0f - 0.9f;
       float *px = img.data() + static_cast<size_t>(y) * kStrideFloats + x * 4;
       px[0] = v;
       px[1] = v * 0.7f + 0.05f;
-      px[2] = -std::fabs(v); // negatives and a NaN/Inf corner
-      px[3] = static_cast<float>(seed % 17) - 8.0f; // distinct alpha marker
+      px[2] = -std::fabs(v);
+      px[3] = static_cast<float>(seed % 17) - 8.0f;
     }
   }
   float *corner = img.data() + 5 * kStrideFloats + 7 * 4;
@@ -77,7 +71,7 @@ bool sameBytes(const std::vector<float> &a, const std::vector<float> &b) {
   return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
 }
 
-} // namespace
+}
 
 int main() {
   const NormParams p = makeNormParams(testConfig());
@@ -85,7 +79,6 @@ int main() {
   const std::vector<float> img = makeImage();
   const std::vector<float> reference = renderFull(img, p);
 
-  // 1x1 tiles: every pixel its own window.
   {
     std::vector<float> tiled(img.size(), 123.0f);
     for (int y = 0; y < kH; ++y)
@@ -93,7 +86,6 @@ int main() {
     CHECK(sameBytes(tiled, reference));
   }
 
-  // 7x5 tiles over the odd extents (last column/row partial).
   {
     std::vector<float> tiled(img.size(), 123.0f);
     for (int y = 0; y < kH; y += 5)
@@ -102,7 +94,6 @@ int main() {
     CHECK(sameBytes(tiled, reference));
   }
 
-  // 64x64 tiles: larger than the image -> clipped to one window.
   {
     std::vector<float> tiled(img.size(), 123.0f);
     for (int y = 0; y < kH; y += 64)
@@ -111,7 +102,6 @@ int main() {
     CHECK(sameBytes(tiled, reference));
   }
 
-  // Row strips and column strips.
   {
     std::vector<float> tiled(img.size(), 123.0f);
     for (int y = 0; y < kH; ++y) renderSub(img, tiled, p, 0, y, kW, y + 1);
@@ -120,8 +110,6 @@ int main() {
     CHECK(sameBytes(tiled, reference));
   }
 
-  // Non-aligned odd splits, and a window with offset != 0 rendered into a copy
-  // of the source (only that region may change).
   {
     std::vector<float> tiled(img.size(), 123.0f);
     renderSub(img, tiled, p, 0, 0, 3, 5);
@@ -131,8 +119,6 @@ int main() {
     renderSub(img, tiled, p, 0, 9, kW, kH);
     CHECK(sameBytes(tiled, reference));
 
-    // Window with offset != 0 into a dst that starts as the source image: the
-    // window's pixels must match the full render, and nothing else may change.
     std::vector<float> region(img);
     renderSub(img, region, p, 5, 3, 12, 11);
     for (int y = 0; y < kH; ++y) {
@@ -148,15 +134,12 @@ int main() {
     }
   }
 
-  // The render-scale argument cannot change per-pixel results (VAL-PORT-007).
   for (double scale : {0.5, 1.0, 2.0, 3.7})
     CHECK(sameBytes(renderFull(img, p, scale), reference));
 
-  // Repeated renders are bit-identical.
   CHECK(sameBytes(renderFull(img, p), reference));
   CHECK(sameBytes(renderFull(img, p), reference));
 
-  // Identity path (crosstalk off) is window-invariant too.
   {
     NormalizationConfig c = testConfig();
     c.crosstalk_strength = 0.0;
@@ -170,7 +153,6 @@ int main() {
     CHECK(sameBytes(tiled, refOff));
   }
 
-  // Concurrent renders (host render threads) are safe and bit-identical.
   {
     std::vector<float> a(img.size(), 123.0f), b(img.size(), 123.0f);
     std::thread t1([&] { renderSub(img, a, p, 0, 0, kW, kH); });
@@ -181,8 +163,6 @@ int main() {
     CHECK(sameBytes(b, reference));
   }
 
-  // No whole-image statistics: rendering a sub-window never reads other rows'
-  // results -- proven above by tiling, and the params carry no image data.
   std::printf("test_render_norm: all checks passed\n");
   return 0;
 }

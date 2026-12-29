@@ -29,7 +29,6 @@ NormalizationConfig configFromParams(const DevelopParams &p) {
   c.black_point_offset = p.black_point_offset;
   c.crosstalk_strength = p.crosstalk_strength;
   if (!p.crosstalk_profile.empty() && p.crosstalk_profile != kCrosstalkNone) {
-    // Import validated the name; unknown names degrade to unmix off.
     if (const auto profile = findCrosstalkProfile(p.crosstalk_profile)) {
       c.has_crosstalk_matrix = true;
       for (int i = 0; i < 9; ++i) c.crosstalk_matrix[i] = profile->matrix[i];
@@ -46,7 +45,6 @@ std::string developStatus(const DevelopParams &p) {
     return "Uncalibrated: calibration mode is Uncalibrated; render passes the source through";
   const NormalizationConfig cfg = configFromParams(p);
   if (!calibrationIsCalibrated(cfg)) {
-    // Distinguish the two pass-through triggers for the status line.
     for (int i = 0; i < 3; ++i)
       if (!std::isfinite(p.floors[i]) || !std::isfinite(p.ceils[i]) ||
           (p.manual_dmax_enable && !std::isfinite(p.manual_dmax[i])) ||
@@ -60,7 +58,6 @@ std::string developStatus(const DevelopParams &p) {
 
 std::string developSpanWarning(const DevelopParams &p) {
   if (!p.fixed) return "";
-  // The span the kernel actually divides by: the f32 NormParams bounds.
   const NormParams np = makeNormParams(configFromParams(p));
   std::string chans;
   for (int c = 0; c < 3; ++c) {
@@ -76,8 +73,6 @@ std::string developSpanWarning(const DevelopParams &p) {
 
 namespace {
 
-// Bit-exact window copy: the uncalibrated output equals the input exactly
-// (including -0.0, NaN and +-Inf; alpha included).
 void copyWindow(const float *srcBase, int srcRowBytes, float *dstBase, int dstRowBytes,
                 const PixelWindow &window) {
   const size_t bytes = static_cast<size_t>(window.width()) * 4 * sizeof(float);
@@ -92,7 +87,7 @@ void copyWindow(const float *srcBase, int srcRowBytes, float *dstBase, int dstRo
   }
 }
 
-} // namespace
+}
 
 int renderDevelopWindow(const float *srcBase, int srcRowBytes, float *dstBase, int dstRowBytes,
                         const PixelWindow &window, const DevelopParams &p, double renderScale) {
@@ -107,8 +102,6 @@ int renderDevelopWindow(const float *srcBase, int srcRowBytes, float *dstBase, i
     copyWindow(srcBase, srcRowBytes, dstBase, dstRowBytes, window);
     return 0;
   }
-  // The port is strictly per-pixel from the param snapshot; renderScale cannot
-  // change results (VAL-PORT-007).
   return renderWindow(srcBase, srcRowBytes, dstBase, dstRowBytes, window, makeNormParams(cfg),
                       renderScale);
 }
@@ -155,7 +148,7 @@ DevelopParamValues mapCalibrationToParams(const CalibrationV2 &cal, const std::s
                                           const std::string &importTimeIso,
                                           const std::string &contentSha256) {
   DevelopParamValues out;
-  out.dev.fixed = true; // an imported calibration is always Fixed (VAL-CAL-002)
+  out.dev.fixed = true;
   out.dev.process_mode = cal.process_mode;
   for (int i = 0; i < 3; ++i) {
     out.dev.floors[i] = cal.floors[i];
@@ -180,4 +173,4 @@ DevelopParamValues mapCalibrationToParams(const CalibrationV2 &cal, const std::s
   return out;
 }
 
-} // namespace actinic
+}

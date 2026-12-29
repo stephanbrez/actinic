@@ -43,7 +43,6 @@ bool inflateRaw(const uint8_t *src, size_t srcLen, std::vector<uint8_t> &dst,
   return ok;
 }
 
-// Parses an .npy v1/v2 header for '<f4' C-order arrays.
 bool parseNpy(const uint8_t *data, size_t len, NpyArray &out, std::string *err) {
   if (len < 10 || std::memcmp(data, "\x93NUMPY", 6) != 0) {
     *err = "not an .npy member";
@@ -106,7 +105,6 @@ bool parseNpy(const uint8_t *data, size_t len, NpyArray &out, std::string *err) 
   return true;
 }
 
-// Central-directory entry as stored (32-bit slots; zip64 extras resolved below).
 struct RawEntry {
   uint16_t method = 0;
   uint64_t csize = 0;
@@ -189,9 +187,6 @@ bool findEocd(const uint8_t *p, size_t n, size_t &cdOff, size_t &cdSize,
   return false;
 }
 
-// Resolves the zip64 end-of-central-directory placeholders via the 20-byte
-// locator that ends at eocdPos and the 56-byte zip64 EOCD record it points to.
-// getRecord reads 56 bytes at an absolute file offset into dst.
 template <typename Fn>
 bool resolveZip64(const uint8_t *tail, size_t tailLen, size_t eocdPos, Fn getRecord,
                   size_t &cdOff, size_t &cdSize, size_t &entries, std::string *err) {
@@ -208,7 +203,7 @@ bool resolveZip64(const uint8_t *tail, size_t tailLen, size_t eocdPos, Fn getRec
   return true;
 }
 
-} // namespace
+}
 
 bool loadNpz(const std::string &path, std::map<std::string, NpyArray> &out,
              std::string *err) {
@@ -310,7 +305,6 @@ bool NpzReader::open(const std::string &path, std::string *err) {
     if (rd32(lh) != 0x04034b50u) return (*err = "bad local header signature"), false;
     const uint16_t lNameLen = rd16(lh + 26);
     const uint16_t lExtraLen = rd16(lh + 28);
-    // Only .npy members, keyed without the suffix like loadNpz's map keys.
     const std::string &name = kv.first;
     if (name.size() <= 4 || name.compare(name.size() - 4, 4, ".npy") != 0) continue;
     entries_[name.substr(0, name.size() - 4)] =
@@ -342,4 +336,4 @@ bool NpzReader::read(const std::string &key, NpyArray &out, std::string *err) {
 
 bool NpzReader::has(const std::string &key) const { return entries_.count(key) != 0; }
 
-} // namespace actinic
+}

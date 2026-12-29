@@ -22,8 +22,8 @@
 namespace actinic {
 
 struct CrosstalkProfile {
-  const char *name;     // upstream display name, e.g. "Kodak Gold 200 (approx)"
-  const char *process;  // film process the matrix was derived for (display string)
+  const char *name;
+  const char *process;
   const double *matrix; // flat row-major 3x3, static storage
 };
 
@@ -36,10 +36,8 @@ std::optional<CrosstalkProfile> findCrosstalkProfile(const std::string &name);
 // Number of bundled TOML profiles (excluding the built-in default).
 size_t bundledCrosstalkProfileCount();
 
-// The current display name when `name` is a legacy name
-// (CROSSTALK_PROFILE_RENAMES, negpy/domain/migrations.py:123-128), else nullptr.
 const char *renamedCrosstalkProfile(const std::string &name);
 
-} // namespace actinic
+}
 
 #endif

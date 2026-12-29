@@ -1,23 +1,3 @@
-//! C-ABI staticlib over the pinned `negpy_core` kernels used by the Phase 2
-//! normalization path: `log_density_open`, `unmix_log`, `normalize_log_image`
-//! (`negpy_core::analysis`). C header: `include/negpy_ffi.h`.
-//!
-//! `negpy_core` is pinned to upstream rev
-//! `95003af8f82a1f9e2fc284b3456f0b4cbff2e667` by the git dependency in
-//! `Cargo.toml` plus the committed `Cargo.lock` (`--locked` builds), so the
-//! linked kernel code is reproducible. The `python` feature is off
-//! (`default-features = false`): no pyo3/numpy is compiled in.
-//!
-//! # Safety contract (VAL-FFI-002)
-//!
-//! Every entry point validates its arguments before touching memory and
-//! returns one of the `NEGPY_*` error codes: null pointers, zero length,
-//! `img_len != dst_len` (negpy_core's `par_zip` would silently truncate
-//! mismatched lengths, lib.rs:94-100), and shape checks (`img_len` a multiple
-//! of 3 for the 3-channel kernels, 3x3 matrix = 9 floats, bounds = 3 floats).
-//! The kernel body runs inside `std::panic::catch_unwind`; a panic is
-//! reported as `NEGPY_ERR_PANIC` and never unwinds into C. `img` and `dst`
-//! must not overlap (the kernels read `img` while writing `dst`).
 //!
 //! # Rayon choice (VAL-FFI-003)
 //!
@@ -50,19 +30,14 @@ use negpy_core::analysis;
 /// Error codes returned by every entry point; mirrored in
 /// `include/negpy_ffi.h`.
 pub const NEGPY_OK: i32 = 0;
-/// A required pointer argument was null.
 pub const NEGPY_ERR_NULL_PTR: i32 = 1;
-/// `img_len` or `dst_len` was 0.
 pub const NEGPY_ERR_EMPTY: i32 = 2;
 /// `img_len != dst_len` (negpy_core would truncate silently).
 pub const NEGPY_ERR_LENGTH_MISMATCH: i32 = 3;
-/// `img_len` not a multiple of 3, `matrix_len != 9`, or bounds len != 3.
 pub const NEGPY_ERR_BAD_SHAPE: i32 = 4;
-/// A Rust panic was caught; never unwinds across the FFI boundary.
 pub const NEGPY_ERR_PANIC: i32 = 5;
 
 fn pool() -> &'static rayon::ThreadPool {
-    // One worker per logical CPU; construction cannot fail for this size.
     static POOL: LazyLock<rayon::ThreadPool> = LazyLock::new(|| {
         rayon::ThreadPoolBuilder::new()
             .build()
@@ -71,8 +46,6 @@ fn pool() -> &'static rayon::ThreadPool {
     &POOL
 }
 
-/// Common guards plus the catch_unwind + dedicated-pool dispatch shared by
-/// all entry points.
 fn guarded(
     img: *const f32,
     len: usize,
@@ -95,10 +68,6 @@ fn guarded(
     }
 }
 
-/// `log_density_open`: `log10(max(v, 1e-6))` per element, with +inf mapped to
-/// 1 first (so 0.0) and NaN/-inf falling to the 1e-6 floor; no upper clamp
-/// otherwise. Elementwise: `img_len`/`dst_len` carry no channel constraint
-/// (negpy_core analysis.rs:127).
 #[unsafe(no_mangle)]
 pub extern "C" fn negpy_log_density_open(
     img: *const f32,
@@ -114,10 +83,6 @@ pub extern "C" fn negpy_log_density_open(
     })
 }
 
-/// `unmix_log`: per pixel of an HxWx3 log image,
-/// `out[c] = sum_k m[c][k] * v[k]` with f32 products summed in channel order,
-/// no clip (negpy_core analysis.rs:149). `matrix` is 9 floats, row-major
-/// (`m[row][col]`, row = output channel).
 #[unsafe(no_mangle)]
 pub extern "C" fn negpy_unmix_log(
     img: *const f32,
@@ -146,10 +111,6 @@ pub extern "C" fn negpy_unmix_log(
     guarded(img, img_len, dst, |img, dst| analysis::unmix_log(img, m, dst))
 }
 
-/// `normalize_log_image`: `(v - floor[c]) / (ceil[c] - floor[c])` per channel,
-/// unclamped f32; a span under 1e-6 divides by +-1e-6 by the span's sign
-/// (negpy_core analysis.rs:256). `floors`/`ceils` are 3 floats each, positive
-/// log10 T.
 #[unsafe(no_mangle)]
 pub extern "C" fn negpy_normalize_log_image(
     img: *const f32,
@@ -180,9 +141,7 @@ pub extern "C" fn negpy_normalize_log_image(
     })
 }
 
-/// Test-only: forces a panic inside the guarded body to prove that
-/// `catch_unwind` contains Rust panics (returns `NEGPY_ERR_PANIC`, no unwind
-/// across the FFI boundary). Never called by the plugin.
+/// Test-only: verifies catch_unwind returns NEGPY_ERR_PANIC across the C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn negpy_test_force_panic() -> i32 {
     match catch_unwind(AssertUnwindSafe(|| panic!("negpy_ffi test-only forced panic"))) {
@@ -204,8 +163,6 @@ mod tests {
     const FLOORS: [f32; 3] = [-2.5, -2.0, -3.0];
     const CEILS: [f32; 3] = [0.0, -0.5, 1.0];
 
-    /// Values covering the kernel edge cases: 0, negative, 1e-8, >1, +inf,
-    /// -inf, NaN.
     fn sample(i: usize) -> f32 {
         let v = ((i * 2654435761 % 2001) as f32) / 1000.0 - 1.0;
         match i % 7 {
@@ -223,7 +180,6 @@ mod tests {
         (0..len).map(sample).collect()
     }
 
-    /// FFI output must be bit-identical to a direct kernel call.
     #[test]
     fn parity_log_density() {
         let img = img(3 * 777);
@@ -291,8 +247,6 @@ mod tests {
         );
     }
 
-    /// Degenerate span: floors == ceils must take the +-1e-6 guard, identical
-    /// through the FFI.
     #[test]
     fn parity_normalize_degenerate_span() {
         let img = img(3 * 33);
@@ -420,8 +374,6 @@ mod tests {
         );
     }
 
-    /// negpy_core's par_zip truncates mismatched lengths (lib.rs:94-100); the
-    /// FFI must reject them and leave dst untouched.
     #[test]
     fn length_mismatch_is_rejected_and_dst_untouched() {
         let img = img(6);
@@ -448,7 +400,6 @@ mod tests {
             ),
             NEGPY_ERR_LENGTH_MISMATCH
         );
-        // The reverse mismatch too.
         assert_eq!(
             negpy_log_density_open(img.as_ptr(), 12, dst.as_mut_ptr(), 6),
             NEGPY_ERR_LENGTH_MISMATCH
@@ -461,7 +412,6 @@ mod tests {
         let src4 = img(4);
         let mut dst = vec![0.0f32; 4];
         let flat = M_FLAT;
-        // 3-channel kernels: img_len must be a multiple of 3.
         assert_eq!(
             negpy_unmix_log(src4.as_ptr(), 4, flat.as_ptr(), 9, dst.as_mut_ptr(), 4),
             NEGPY_ERR_BAD_SHAPE
@@ -479,7 +429,6 @@ mod tests {
             ),
             NEGPY_ERR_BAD_SHAPE
         );
-        // Matrix must be exactly 9 floats.
         assert_eq!(
             negpy_unmix_log(img(9).as_ptr(), 9, flat.as_ptr(), 8, dst.as_mut_ptr(), 9),
             NEGPY_ERR_BAD_SHAPE
@@ -488,7 +437,6 @@ mod tests {
             negpy_unmix_log(img(9).as_ptr(), 9, flat.as_ptr(), 10, dst.as_mut_ptr(), 9),
             NEGPY_ERR_BAD_SHAPE
         );
-        // Bounds must be exactly 3 floats each.
         assert_eq!(
             negpy_normalize_log_image(
                 img(9).as_ptr(),
@@ -515,15 +463,12 @@ mod tests {
             ),
             NEGPY_ERR_BAD_SHAPE
         );
-        // log_density_open is elementwise: a length that is not a multiple of
-        // 3 is fine.
         assert_eq!(
             negpy_log_density_open(src4.as_ptr(), 4, dst.as_mut_ptr(), 4),
             NEGPY_OK
         );
     }
 
-    /// The test-only forced-panic hook proves catch_unwind containment.
     #[test]
     fn forced_panic_returns_error_code() {
         assert_eq!(negpy_test_force_panic(), NEGPY_ERR_PANIC);

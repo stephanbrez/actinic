@@ -20,7 +20,7 @@ constexpr const char *kModeC41 = "Color Negative";
 constexpr const char *kModeBW = "B&W Negative";
 constexpr const char *kModeE6 = "Transparency";
 
-} // namespace
+}
 
 ProcessMode processModeFromConfigValue(const std::string &value) {
   // ProcessMode._missing_ (models.py:20-31): exact display strings, then the
@@ -62,12 +62,7 @@ bool calibrationIsCalibrated(const NormalizationConfig &cfg) {
 
 ResolvedBounds resolveBounds(const NormalizationConfig &cfg) {
   ResolvedBounds out;
-  // base = LogNegativeBounds(local_floors, local_ceils)
-  // (normalization.py:1069: the is_local_initialized branch; auto-analysis and
-  // the locked branches are Phase 2/4 non-goals, see the header comment).
   for (int c = 0; c < 3; ++c) {
-    // manual_dmax or base.floors / manual_dmin or base.ceils
-    // (normalization.py:1073): each manual end replaces only its own end.
     out.floors[c] = cfg.has_manual_dmax ? cfg.manual_dmax[c] : cfg.local_floors[c];
     out.ceils[c] = cfg.has_manual_dmin ? cfg.manual_dmin[c] : cfg.local_ceils[c];
   }
@@ -75,8 +70,6 @@ ResolvedBounds resolveBounds(const NormalizationConfig &cfg) {
     out.pre_floors[c] = out.floors[c];
     out.pre_ceils[c] = out.ceils[c];
   }
-  // per_channel_point_offsets (models.py:460-476): global offset + per-channel
-  // trim.
   double wp3[3], bp3[3];
   for (int c = 0; c < 3; ++c) {
     wp3[c] = cfg.white_point_offset + cfg.white_point_trim[c];
@@ -115,17 +108,14 @@ resolveCrosstalkMatrixF64(const NormalizationConfig &cfg) {
   for (int r = 0; r < 3; ++r) {
     double sum = 0.0;
     for (int c = 0; c < 3; ++c) {
-      // np.eye(3) * (1-s) + cal * s: off-diagonals are exactly cal*s because
-      // 0.0*(1-s) == 0.0 and 0.0 + v == v.
       applied[static_cast<size_t>(r) * 3 + c] =
           (r == c ? (1.0 - s) : 0.0) + m[r * 3 + c] * s;
-      // np.sum(axis=1) over 3 elements: left-to-right.
       sum += applied[static_cast<size_t>(r) * 3 + c];
     }
     rowSums[r] = sum;
   }
   for (int r = 0; r < 3; ++r) {
-    const double d = rowSums[r] < 1e-6 ? 1e-6 : rowSums[r]; // np.maximum(row_sums, 1e-6)
+    const double d = rowSums[r] < 1e-6 ? 1e-6 : rowSums[r];
     for (int c = 0; c < 3; ++c) applied[static_cast<size_t>(r) * 3 + c] /= d;
   }
   return applied;
@@ -155,12 +145,9 @@ int normalizeStages(const float *rgb, size_t n3, const NormParams &p, float *ope
                     float *unmixed, float *normalized) {
   if (!rgb || !openLog || !unmixed || !normalized || n3 == 0) return NEGPY_ERR_NULL_PTR;
 
-  // processor.py:74: log_density_open on the linear RGB.
   int st = negpy_log_density_open(rgb, n3, openLog, n3);
   if (st != NEGPY_OK) return st;
 
-  // processor.py:86-87: unmix on the log densities; the identity path returns
-  // the input unchanged (normalization.py:209-210).
   const float *cur = openLog;
   if (p.unmix) {
     st = negpy_unmix_log(openLog, n3, p.matrix, 9, unmixed, n3);
@@ -168,14 +155,12 @@ int normalizeStages(const float *rgb, size_t n3, const NormParams &p, float *ope
     cur = unmixed;
   }
 
-  // processor.py:154: normalize with the final bounds.
   return negpy_normalize_log_image(cur, n3, p.floors, 3, p.ceils, 3, normalized, n3);
 }
 
 int normalizeRGBA(const float *src, float *dst, unsigned long n, const NormParams &p) {
   if (!src || !dst || n == 0) return NEGPY_ERR_NULL_PTR;
   const size_t n3 = static_cast<size_t>(n) * 3;
-  // One scratch block: RGB gather / open log, unmix output, normalize output.
   std::vector<float> scratch(n3 * 4);
   float *rgb = scratch.data();
   float *openLog = scratch.data() + n3;
@@ -195,9 +180,9 @@ int normalizeRGBA(const float *src, float *dst, unsigned long n, const NormParam
     dst[i * 4 + 0] = normalized[i * 3 + 0];
     dst[i * 4 + 1] = normalized[i * 3 + 1];
     dst[i * 4 + 2] = normalized[i * 3 + 2];
-    dst[i * 4 + 3] = src[i * 4 + 3]; // alpha untouched
+    dst[i * 4 + 3] = src[i * 4 + 3];
   }
   return NEGPY_OK;
 }
 
-} // namespace actinic
+}

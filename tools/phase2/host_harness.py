@@ -39,7 +39,7 @@ from typing import Any
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "phase1"))
 
-import frame_check  # noqa: E402  (Phase 1 numeric oracle, reused unmodified)
+import frame_check  # noqa: E402
 from frameio import read_frame  # noqa: E402
 from resolve_smoke import (  # noqa: E402
     OFX_CACHE,
@@ -64,13 +64,13 @@ BUILT_OFX = REPO / "ofx/build/ActinicDevelop.ofx.bundle/Contents/Linux-x86-64/Ac
 BUILD_PREFIX = "actinic-p2-"
 
 HOST_DIR = REPO / "fixtures" / "phase2" / "host"
-PASS_TOL_LEVELS = 0.5  # fixture-vs-no-plugin-export identity (decode rounding)
-PASSTHROUGH_TOL_LEVELS = 0.0  # contract: identical at defaults
+PASS_TOL_LEVELS = 0.5
+PASSTHROUGH_TOL_LEVELS = 0.0
 SETTINGS = {
     "timelineResolutionWidth": "640",
     "timelineResolutionHeight": "512",
     "timelineFrameRate": "24",
-    "colorScienceMode": "davinciYRGB",  # unmanaged YRGB
+    "colorScienceMode": "davinciYRGB",
     "videoDataLevels": "Full",
     "timelineOutputResMatchTimelineRes": "1",
     "superScale": "1",
@@ -103,7 +103,7 @@ def verify_fixture() -> dict[str, str]:
 
 def no_other_resolve() -> None:
     """Abort when a Resolve instance we did not start is already running."""
-    out = subprocess.run(  # noqa: S603
+    out = subprocess.run(
         ["pgrep", "-af", "/opt/resolve/bin/resolve"], capture_output=True, text=True
     )
     lines = [
@@ -161,7 +161,7 @@ def _record_frame(path: Path) -> dict[str, Any]:
                 "dims": [frame.width, frame.height],
             }
         )
-    except Exception as exc:  # record but keep the harness running
+    except Exception as exc:
         info["parseError"] = repr(exc)
     return info
 
@@ -191,7 +191,7 @@ def _same(value: Any, requested: str) -> bool:
     if str(value) == requested:
         return True
     try:
-        return float(value) == float(requested)  # type: ignore[arg-type]
+        return float(value) == float(requested)
     except (TypeError, ValueError):
         return False
 
@@ -265,7 +265,6 @@ def run_session(resolve: Any, out: Path, stills: int, mode: str) -> tuple[bool, 
         if not base or "sha256" not in base[0].get("frame", {}):
             return False, steps
 
-        # Identity: fixture content vs no-plugin export (decode rounding only).
         steps["identityCheck"] = frame_check.compare_frames(
             read_frame(fixture_tiff), read_frame(Path(base[0]["frame"]["path"])), None, PASS_TOL_LEVELS
         )
@@ -295,7 +294,6 @@ def run_session(resolve: Any, out: Path, stills: int, mode: str) -> tuple[bool, 
         if not plugin or "sha256" not in plugin[0].get("frame", {}):
             return False, steps
 
-        # Contract: identical (0 levels difference) to the no-plugin export.
         passthrough = frame_check.compare_frames(
             read_frame(Path(base[0]["frame"]["path"])),
             read_frame(Path(plugin[0]["frame"]["path"])),
@@ -324,7 +322,7 @@ def run_session(resolve: Any, out: Path, stills: int, mode: str) -> tuple[bool, 
         }
         (out / "plugin-log.json").write_text(json.dumps(lines, indent=2) + "\n")
         return True, steps
-    except Exception as exc:  # keep evidence of how far we got
+    except Exception as exc:
         steps["error"] = repr(exc)
         return False, steps
 

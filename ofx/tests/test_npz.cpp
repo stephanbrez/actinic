@@ -1,6 +1,3 @@
-// npz reader unit tests: classic and zip64 archives, stored + deflate members,
-// NpzReader streaming, and the structural failure paths. Archives are built by
-// hand (the reader must not depend on numpy being present at test time).
 #include "npz.hpp"
 #include "test_util.hpp"
 
@@ -27,7 +24,6 @@ void put64(std::vector<uint8_t> &v, uint64_t x) {
   for (int i = 0; i < 8; ++i) v.push_back(uint8_t(x >> (8 * i)));
 }
 
-// Minimal .npy v1 bytes for a float32 C-order array of the given shape.
 std::vector<uint8_t> npyBytes(const std::vector<size_t> &shape) {
   std::string hdr = "{'descr': '<f4', 'fortran_order': False, 'shape': (";
   for (size_t i = 0; i < shape.size(); ++i) hdr += std::to_string(shape[i]) + (i + 1 < shape.size() ? ", " : "");
@@ -64,16 +60,14 @@ std::vector<uint8_t> deflateBytes(const std::vector<uint8_t> &src) {
 }
 
 struct Member {
-  std::string name;      // includes ".npy"
-  std::vector<uint8_t> payload; // the .npy bytes (stored form)
+  std::string name;
+  std::vector<uint8_t> payload;
   bool deflate = false;
-  bool zip64Sizes = false;   // csize/usize via zip64 extra
-  bool zip64Offset = false;  // local offset via zip64 extra
-  bool zip64Eocd = false;    // archive carries a zip64 EOCD
+  bool zip64Sizes = false;
+  bool zip64Offset = false;
+  bool zip64Eocd = false;
 };
 
-// Builds a zip archive from the members (classic EOCD, or zip64 EOCD when any
-// member requests it). Returns the archive bytes.
 std::vector<uint8_t> buildZip(const std::vector<Member> &members) {
   std::vector<uint8_t> z, cd;
   bool anyZip64 = false;
@@ -150,7 +144,7 @@ bool expectKey(const std::map<std::string, NpyArray> &npz, const char *key,
   return true;
 }
 
-} // namespace
+}
 
 int main() {
   const std::string dir =
@@ -160,7 +154,6 @@ int main() {
   const std::vector<uint8_t> a = npyBytes({2, 3});
   const std::vector<uint8_t> b = npyBytes({4});
 
-  // Classic stored + deflate archive.
   {
     const std::string path = dir + "/npz_classic.npz";
     writeFile(path, buildZip({
@@ -173,7 +166,7 @@ int main() {
     CHECK(loadNpz(path, npz, &err));
     CHECK(expectKey(npz, "a", {2, 3}));
     CHECK(expectKey(npz, "b", {4}));
-    CHECK(npz.size() == 2); // non-.npy member ignored
+    CHECK(npz.size() == 2);
 
     NpzReader r;
     CHECK(r.open(path, &err));
@@ -184,7 +177,6 @@ int main() {
     CHECK(!r.read("missing", arr, &err));
   }
 
-  // Zip64: forced sizes, forced offset, zip64 EOCD.
   {
     const std::string path = dir + "/npz_zip64.npz";
     writeFile(path, buildZip({
@@ -205,7 +197,6 @@ int main() {
     CHECK(expectKey({{"b", arr}}, "b", {4}));
   }
 
-  // Failure paths: bad dtype, truncated member, no npy members, missing file.
   {
     std::vector<uint8_t> bad = a;
     std::memcpy(bad.data() + 20, "'<f8'", 5); // the descr value in the header
@@ -239,8 +230,6 @@ int main() {
     CHECK(!loadNpz(dir + "/npz_missing.npz", npz, &err));
   }
 
-  // A real numpy-written archive must still load: fixtures/phase2 goldens when
-  // the fixture dir is available (ctest provides it).
   if (const char *fd = std::getenv("ACTINIC_FIXTURE_DIR"); fd && *fd) {
     std::map<std::string, NpyArray> npz;
     std::string err;

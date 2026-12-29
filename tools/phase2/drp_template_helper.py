@@ -75,7 +75,7 @@ SETTINGS = {
     "timelineResolutionWidth": "640",
     "timelineResolutionHeight": "512",
     "timelineFrameRate": "24",
-    "colorScienceMode": "davinciYRGB",  # unmanaged YRGB
+    "colorScienceMode": "davinciYRGB",
     "videoDataLevels": "Full",
     "timelineOutputResMatchTimelineRes": "1",
     "superScale": "1",
@@ -108,7 +108,7 @@ def build_id_from_ofx(path: Path) -> str | None:
 
 
 def no_other_resolve() -> None:
-    out = subprocess.run(  # noqa: S603
+    out = subprocess.run(
         ["pgrep", "-af", "/opt/resolve/bin/resolve"], capture_output=True, text=True
     )
     lines = [
@@ -182,9 +182,6 @@ def setup_project(resolve: Any, project_name: str, layout: str) -> dict[str, Any
     clip.SetClipProperty("Data Level", "Full")
 
     if layout != "single-timeline":
-        # One timeline per resolution with the calibrated grade propagated by
-        # scripted grade copy is the documented fallback (probe outcome
-        # "scripted change does not work"); the probe currently decides.
         raise SystemExit(f"layout {layout!r} not implemented yet; see the probe JSON")
 
     timeline = pool.CreateEmptyTimeline(TIMELINE)
@@ -423,7 +420,6 @@ def cmd_create(args: argparse.Namespace) -> int:
     finally:
         quit_resolve_safely(resolve, proc)
 
-    # Session 2: bind + export from the persisted project (no user steps).
     export_log = EVIDENCE / f"template-{name}-export-launch.log.txt"
     resolve, proc = launch_gui(export_log)
     print("resolve: launched-fresh (bind + export session)")
@@ -495,7 +491,7 @@ def cmd_dry_run(args: argparse.Namespace) -> int:
                 f"{name}-dryrun",
                 drp_path,
                 {
-                    "calibration": None,  # dry-run: no Import, plugin left Uncalibrated
+                    "calibration": None,
                     "paramSchemaVersion": render.get("paramSchema"),
                     "renderLog": render,
                     "calibrated": False,

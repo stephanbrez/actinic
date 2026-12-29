@@ -1,14 +1,3 @@
-// Actinic Develop — OFX filter wrapper (Phase 2).
-//
-// Rules (contracts VAL-OFX-*, VAL-CAL-*):
-//   - Import/Analyze run only from changedParam with reason UserEdited and
-//     write inside one beginEditBlock/endEditBlock;
-//   - render reads the calibration params once and never writes any param;
-//     no file/network I/O; no mutable shared state;
-//   - the uncalibrated state (mode Uncalibrated, or Fixed with all-zero floors
-//     or non-finite bounds) is an exact pass-through;
-//   - no overlay interact, no isIdentity override, tiles declared off;
-//   - exceptions never cross the C boundary from our own code paths.
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -169,7 +158,6 @@ private:
     return false;
   }
 
-  // Reads the calibration params once (VAL-OFX-003: one read per render call).
   actinic::DevelopParams readDevelopParams() {
     actinic::DevelopParams p;
     int mode = 0;
@@ -234,8 +222,6 @@ private:
     const int profileIdx = actinic::crosstalkProfileIndex(values.dev.crosstalk_profile);
     if (profileIdx < 0) throw std::logic_error("imported crosstalk profile is not a choice option");
 
-    // One edit block: the host undo treats the whole import as one step
-    // (VAL-CAL-002).
     beginEditBlock("actinic-import");
     modeParam_->setValue(1); // calibration mode = Fixed
     processModeParam_->setValue(values.dev.process_mode == actinic::ProcessMode::BW ? 1 : 0);
@@ -316,8 +302,6 @@ private:
       return;
     }
 
-    // Diagnostics only: Analyze never writes a calibration param and does not
-    // touch the rendered output (VAL-OFX-004).
     const actinic::RenderDiagnostics d = actinic::imageDiagnostics(
         static_cast<const float *>(img->getPixelData()), img->getRowBytes(), bounds.x1, bounds.y1,
         bounds.x2, bounds.y2);
@@ -379,8 +363,6 @@ private:
       throw OFX::Exception::Suite(kOfxStatErrUnsupported);
     }
 
-    // Read the param snapshot once (VAL-OFX-003): the render is a pure
-    // per-pixel function of these values; no file access, no param writes.
     const actinic::DevelopParams p = readDevelopParams();
     std::string provSha, paramSchema;
     provParams_[3]->getValue(provSha);
@@ -402,7 +384,6 @@ private:
         static_cast<float *>(dstImg->getPixelData()), dstImg->getRowBytes(), pw, p,
         args.renderScale.x);
     if (st != 0) {
-      // FFI/core error: failed render + logged error, never garbage pixels.
       logAction(instanceId_, "render", "error",
                 "\"detail\":\"develop render failed with negpy_ffi error " + std::to_string(st) +
                     "\",\"provSha256\":" +
@@ -527,9 +508,6 @@ public:
     auto *analyzeBtn = desc.definePushButtonParam(actinic::kParamAnalyzeBtn);
     analyzeBtn->setLabel("Analyze");
 
-    // Every spec-table param: ids, labels, defaults, ranges and choice orders
-    // are frozen (develop_params.hpp); E6/Transparency is a Phase 2 non-goal
-    // and is not offered anywhere.
     for (const actinic::ParamSpec &spec : actinic::paramSpecs()) {
       switch (spec.kind) {
       case actinic::ParamKind::Choice: {
