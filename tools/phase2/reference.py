@@ -38,6 +38,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 PIN = "95003af8f82a1f9e2fc284b3456f0b4cbff2e667"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 TOLERANCE = {"abs": 1e-6, "rel": 1e-6}
 
@@ -501,11 +502,20 @@ def _real_mode(args, revision, env):
     )
 
 
+def _repo_relative(path: str) -> str:
+    """Repo-relative import path for the index, so goldens carry no local absolute paths."""
+    resolved = Path(path).resolve()
+    try:
+        return str(resolved.relative_to(REPO_ROOT))
+    except ValueError:
+        return f"<outside repo>/{resolved.name}"
+
+
 def _real_index(revision, env, scans_meta, records):
     return {
         "negpy_commit": revision,
-        "negpy_package": str(Path(env.negpy_file).resolve()),
-        "negpy_core": str(Path(env.negpy_core_file).resolve()),
+        "negpy_package": _repo_relative(env.negpy_file),
+        "negpy_core": _repo_relative(env.negpy_core_file),
         "numpy": env.np.__version__,
         "tool": "tools/phase2/reference.py",
         "mode": "real-scans",
@@ -1079,8 +1089,8 @@ def main():
 
     index = {
         "negpy_commit": revision,
-        "negpy_package": str(Path(negpy.__file__).resolve()),
-        "negpy_core": str(Path(negpy_core.__file__).resolve()),
+        "negpy_package": _repo_relative(negpy.__file__),
+        "negpy_core": _repo_relative(negpy_core.__file__),
         "numpy": np.__version__,
         "tool": "tools/phase2/reference.py",
         "tolerance": TOLERANCE,

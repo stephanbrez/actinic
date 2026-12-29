@@ -247,7 +247,7 @@ and in §4–§5):
 
 All Phase 2 targets passed. Verdict wording matches the gate outcomes exactly; the two
 mid-mission blocks are marked with their resolution. Mission validator evidence base:
-`/home/stephan/.local/share/zenith/projects/20261221T135844Z-phase-0-and-phase-1-of-actinic-are-completed-implement-phase-2-c/.zenith/missions/mission-001/evidence/` (below: "mission evidence"); local evidence: `docs/phase2/evidence/` (gitignored).
+the Zenith mission-001 evidence directory in the local project record (outside the repo, not committed; below: "mission evidence"); local evidence: `docs/phase2/evidence/` (gitignored).
 
 | Target | Verdict | Evidence |
 |---|---|---|

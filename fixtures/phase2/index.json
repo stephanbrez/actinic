@@ -1,7 +1,7 @@
 {
   "negpy_commit": "95003af8f82a1f9e2fc284b3456f0b4cbff2e667",
-  "negpy_package": "/home/stephan/.local/src/orca/workspaces/actinic/build-phase-2/cache/phase0/negpy/negpy/__init__.py",
-  "negpy_core": "/home/stephan/.local/src/orca/workspaces/actinic/build-phase-2/cache/phase0/negpy/.venv/lib/python3.13/site-packages/negpy_core/__init__.py",
+  "negpy_package": "cache/phase0/negpy/negpy/__init__.py",
+  "negpy_core": "cache/phase0/negpy/.venv/lib/python3.13/site-packages/negpy_core/__init__.py",
   "numpy": "2.4.4",
   "tool": "tools/phase2/reference.py",
   "tolerance": {
