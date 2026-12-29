@@ -131,7 +131,9 @@ ofx/src` is empty, so the installed bundle corresponds to the current plugin sou
 Because the build id folds in HEAD, any later commit yields a different id on rebuild:
 after a rebuild the harness requires `ofx/install.sh`, and `verify_template.py` then
 refuses the template (exit 2) until it is re-exported from the calibrated DB project
-(one-time user step) — the template staleness protocol of drp-template-protocol.md.
+with `uv run tools/phase2/drp_template_helper.py re-export` (scripted, no GUI step) —
+the template staleness protocol of drp-template-protocol.md. See §11 for the full
+regression procedure.
 
 ### 5.1 Load / pass-through (VAL-HOST-001)
 
@@ -297,7 +299,9 @@ recorded in the §8 deferred scope register.
 11. **Template binding.** The user-made `.drp` template binds the plugin build it was
     made with (`actinic-p2-2790104d+bdd3c2cd`). Rebuilding at a later HEAD changes the
     build id by construction; `verify_template.py` then refuses (exit 2) until the
-    template is re-exported from the calibrated DB project (user step). Host evidence
+    template is re-exported from the calibrated DB project (`drp_template_helper.py
+    re-export`, no GUI step; needs the project still in Resolve's database — otherwise,
+    or after a param-schema change, re-run `create` with its 5 GUI steps). Host evidence
     remains valid while `ofx/src` is unchanged (currently true: `git diff --stat
     2790104d..HEAD -- ofx/src` is empty).
 
@@ -338,3 +342,38 @@ register (decision 8)".
 - W-REAL-2 was cleared on committed work without a worker report; its proof is the
   committed real-scan tooling and the validator evidence cited for VAL-REF-003 /
   VAL-PORT-002.
+
+## 11. Regression testing after later phases
+
+Use this when a later phase changes the plugin or the core (e.g. Phase 3 rendering,
+Phase 5 analysis, Phase 6 GPU) to confirm the Phase 2 normalization stage still
+matches pinned NegPy. Run in this order; stop at the first failure.
+
+1. **Offline (no Resolve, no template):** §3 build + `ctest` (Release and TSan) +
+   `cargo test`; §4.1 golden `--check` (synthetic, real scans, Phase 0); §4.2
+   `actinic_port_diff` on `fixtures/phase2` and `cache/phase2-real-goldens` plus the
+   matrix sweep; §4.3 converter/cross-check/diagnostics/crosstalk-table checks. These
+   are the primary guard: any change to the math, operation order or calibration
+   import shows up here as a non-zero error or a failed case. The real-scan checks need
+   `cache/phase2-scans/` and `cache/phase2-real-goldens/` (local only, not committed).
+2. **Install the rebuilt plugin:** `ofx/install.sh` (the build id changes with every
+   commit; the host harnesses require installed == built == plugin-log id).
+3. **Refresh the template** (the old `.drp` is bound to the previous build id):
+   - param ids / `paramSchemaVersion` unchanged and the calibrated project still in
+     Resolve's local database → `uv run tools/phase2/drp_template_helper.py re-export`
+     (scripted, no GUI step);
+   - param ids / `paramSchemaVersion` changed, the DB project deleted, or the host
+     calibration / fixture changed → `uv run tools/phase2/drp_template_helper.py create`
+     and its 5 GUI steps (docs/phase2/drp-template-protocol.md);
+   - then `uv run tools/phase2/verify_template.py cache/phase2-host/template.drp` must
+     exit 0.
+4. **Host (Resolve closed first; GUI windows open):** §5.1
+   `host_harness.py --skip-headless` (exit 0) and §5.2
+   `host_calibrated.py --skip-headless --out <dir>` (exit 0; 3 = VAL-HOST-006 managed
+   switch blocked, 2 = stale template). Afterwards clear any orphan crash reporters:
+   `pkill -KILL -f 'bin/resolve -reportCrash'`.
+
+Tolerances are the ones declared in §4 and §5.2 (offline bit-exact / abs+rel 1e-6;
+host ≤ 1.0 level of the 10-bit export, identity ≤ 0.5 level); never loosen them or
+recapture goldens to make a regression pass — a deliberate behavior change needs new
+goldens captured from NegPy and a recorded decision.
