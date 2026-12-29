@@ -1,0 +1,3 @@
+# rustup has no default toolchain on this machine; pin explicitly (AGENTS.md).
+[toolchain]
+channel = "1.99"

@@ -1,8 +1,6 @@
-// Calibration JSON: documented schema, strict validation, safe file access.
-//
-// File access rules (see docs/phase1/calibration-schema.md):
+// File access rules (unchanged from Phase 1):
 //   - the ONLY path ever opened is the one passed in; no path from inside the
-//     JSON is used for any IO;
+//     JSON is used for any IO (provenance/metrics strings are carried verbatim);
 //   - the path is stat()ed and must be a regular file BEFORE open, so FIFOs,
 //     directories and devices are rejected without ever blocking on open();
 //   - the read is bounded by kMaxFileBytes even if the file grows between
@@ -14,24 +12,72 @@
 #include <stdexcept>
 #include <string>
 
+#include "normalize.hpp"
+
 namespace actinic {
 
-inline constexpr double kGainMin = 0.01;
-inline constexpr double kGainMax = 100.0;
-inline constexpr double kOffsetMin = -10.0;
-inline constexpr double kOffsetMax = 10.0;
 inline constexpr std::size_t kMaxFileBytes = 64 * 1024;
-inline constexpr int kSupportedSchemaVersion = 1;
+inline constexpr int kSupportedSchemaVersion = 2;
 
-struct Calibration {
-  double gain[3] = {1.0, 1.0, 1.0};
-  double offset[3] = {0.0, 0.0, 0.0};
+// Documented sanity ranges. Densities (floors/ceils/manual Dmax/Dmin) are
+// log10 transmittance: NegPy imposes no numeric limit (plain dataclass fields,
+// negpy/features/process/models.py), so this bound is a recorded safety net far
+// outside every reachable value (analysis floor 1e-6 -> -6, real film Dmax < 7,
+// and the golden span_tiny case uses +0.5).
+inline constexpr double kDensityMin = -20.0;
+inline constexpr double kDensityMax = 20.0;
+// White/black point offsets and per-channel trims: NegPy's UI slider range
+// (negpy/desktop/view/sidebar/process.py:258-263, trims share the slider,
+// process.py:369-380).
+inline constexpr double kPointOffsetMin = -0.25;
+inline constexpr double kPointOffsetMax = 0.25;
+// Crosstalk strength: NegPy's slider range
+// (negpy/desktop/view/sidebar/sensor.py:119-120; negatives render as off, the
+// schema rejects them as a typo guard -- recorded reason, see the schema doc).
+inline constexpr double kCrosstalkStrengthMin = 0.0;
+inline constexpr double kCrosstalkStrengthMax = 1.0;
+
+struct CarriedMetrics {
+  bool has_pre_trim = false;
+  double pre_trim_floors[3] = {0.0, 0.0, 0.0};
+  double pre_trim_ceils[3] = {0.0, 0.0, 0.0};
+  bool has_anchor = false;
+  double anchor[3] = {0.0, 0.0, 0.0};
+  bool has_textural_range = false;
+  double textural_range[2] = {0.0, 0.0};
+  bool has_shadow_point = false;
+  double shadow_point[3] = {0.0, 0.0, 0.0};
+  bool has_highlight_point = false;
+  double highlight_point[3] = {0.0, 0.0, 0.0};
 };
 
-// Distinct error classes for the contract's case list.
+// One parsed schema-v2 document. Floors are the dense end (Dmax side, more
+// negative log10 T), ceils the thin end (Dmin side, closer to 0); manual_dmax
+// replaces the floors, manual_dmin the ceils (normalization.py:1073).
+struct CalibrationV2 {
+  ProcessMode process_mode = ProcessMode::C41;
+  double floors[3] = {0.0, 0.0, 0.0};
+  double ceils[3] = {0.0, 0.0, 0.0};
+  bool has_manual_dmax = false;
+  double manual_dmax[3] = {0.0, 0.0, 0.0};
+  bool has_manual_dmin = false;
+  double manual_dmin[3] = {0.0, 0.0, 0.0};
+  double white_point_offset = 0.0;
+  double black_point_offset = 0.0;
+  double white_point_trim[3] = {0.0, 0.0, 0.0};
+  double black_point_trim[3] = {0.0, 0.0, 0.0};
+  // Upstream display name with CROSSTALK_PROFILE_RENAMES already applied
+  // (models.py:304-305); "Generic C41" is NegPy's default.
+  std::string crosstalk_profile = "Generic C41";
+  double crosstalk_strength = 0.0;
+  CarriedMetrics metrics;
+  std::string metrics_json;
+  std::string provenance_json;
+};
+
 enum class CalErrCode {
-  Io,               // stat/open/read failure (missing path, permission, ...)
-  NotRegularFile,   // FIFO, directory, device, socket, ...
+  Io,
+  NotRegularFile,
   Oversize,
   EmptyFile,
   Bom,
@@ -42,8 +88,11 @@ enum class CalErrCode {
   MissingField,
   UnknownField,
   UnsupportedVersion,
-  NotFinite,        // defensive: numbers must be finite
+  NotFinite,
   OutOfBounds,
+  UnsupportedProcessMode,
+  AllZeroFloors,
+  UnknownCrosstalkProfile,
 };
 
 struct CalibrationError : std::runtime_error {
@@ -51,20 +100,16 @@ struct CalibrationError : std::runtime_error {
   CalErrCode code;
 };
 
-struct LoadedCalibration {
-  Calibration cal;
+struct LoadedCalibrationV2 {
+  CalibrationV2 cal;
   std::string content; // raw file bytes (for provenance hashing)
 };
 
 // Parses and validates the file at `path`, returning values plus raw content.
-// Throws CalibrationError with a distinct message for every rejected case.
-LoadedCalibration loadCalibrationFileDetailed(const std::string &path);
-
-// Same, without the raw content.
-Calibration loadCalibrationFile(const std::string &path);
+LoadedCalibrationV2 loadCalibrationFileDetailedV2(const std::string &path);
 
 // Validates an already-read document (exposed for tests and the same rules).
-Calibration parseCalibration(const std::string &text);
+CalibrationV2 parseCalibrationV2(const std::string &text);
 
 } // namespace actinic
 

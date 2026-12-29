@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.24)
-project(actinic_develop_spike CXX)
+project(actinic_develop CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 set(ACTINIC_SDK "/opt/resolve/Developer/OpenFX" CACHE PATH "Resolve's bundled OpenFX SDK")
-set(ACTINIC_PLUGIN_ID "org.actinic.DevelopSpike" CACHE STRING "OFX plugin identifier")
+set(ACTINIC_PLUGIN_ID "org.actinic.Develop" CACHE STRING "OFX plugin identifier")
 
 option(ACTINIC_TSAN "Build everything with -fsanitize=thread" OFF)
 option(ACTINIC_BUILD_TESTS "Build ctest unit tests" ON)
@@ -37,26 +37,51 @@ string(SHA256 ACT_SRC_SHA "${ACT_FP}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ACT_SRC_FILES})
 string(SUBSTRING ${ACT_GIT_SHA} 0 8 ACT_GIT8)
 string(SUBSTRING ${ACT_SRC_SHA} 0 8 ACT_SRC8)
-set(ACTINIC_BUILD_ID "actinic-p1-${ACT_GIT8}+${ACT_SRC8}")
+set(ACTINIC_BUILD_ID "actinic-p2-${ACT_GIT8}+${ACT_SRC8}")
 configure_file(src/build_id.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/build_id.h @ONLY)
 message(STATUS "Actinic build id: ${ACTINIC_BUILD_ID}")
 
 find_package(Threads REQUIRED)
+find_package(ZLIB REQUIRED)
+
+find_program(CARGO_EXECUTABLE cargo REQUIRED)
+set(NEGPY_FFI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/negpy_ffi)
+set(NEGPY_FFI_LIB ${CMAKE_CURRENT_BINARY_DIR}/cargo-target/release/libnegpy_ffi.a)
+add_custom_target(negpy_ffi_build
+  COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CMAKE_CURRENT_BINARY_DIR}/cargo-target
+          ${CARGO_EXECUTABLE} build --locked --release
+  WORKING_DIRECTORY ${NEGPY_FFI_DIR}
+  BYPRODUCTS ${NEGPY_FFI_LIB}
+  VERBATIM
+  COMMENT "cargo build --locked --release (negpy_ffi staticlib)")
+add_library(negpy_ffi STATIC IMPORTED GLOBAL)
+set_target_properties(negpy_ffi PROPERTIES
+  IMPORTED_LOCATION ${NEGPY_FFI_LIB}
+  INTERFACE_INCLUDE_DIRECTORIES ${NEGPY_FFI_DIR}/include)
 
 # --- Pure core: no OFX headers, no host dependencies.
 add_library(actinic_core STATIC
   src/json.cpp
   src/calibration.cpp
-  src/transform.cpp
+  src/develop.cpp
   src/stats.cpp
   src/render_core.cpp
+  src/normalize.cpp
+  src/crosstalk_profiles.cpp
   src/log.cpp
   src/sha256.cpp)
 target_include_directories(actinic_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/src
   ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_compile_options(actinic_core PRIVATE -Wall -Wextra ${ACTINIC_SAN_FLAGS})
-target_link_libraries(actinic_core PUBLIC Threads::Threads ${ACTINIC_SAN_FLAGS})
+target_link_libraries(actinic_core PUBLIC Threads::Threads ${ACTINIC_SAN_FLAGS}
+  negpy_ffi ${CMAKE_DL_LIBS} m)
+add_dependencies(actinic_core negpy_ffi_build)
+
+add_executable(actinic_port_diff tools/port_diff.cpp tests/npz.cpp)
+target_include_directories(actinic_port_diff PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+target_link_libraries(actinic_port_diff PRIVATE actinic_core ZLIB::ZLIB
+  ${ACTINIC_SAN_FLAGS})
 
 # --- OpenFX Support Library, compiled in (BSD-3), warnings off for SDK code.
 add_library(ofx_support STATIC
@@ -75,13 +100,13 @@ target_compile_options(ofx_support PRIVATE -w ${ACTINIC_SAN_FLAGS})
 target_link_libraries(ofx_support PUBLIC Threads::Threads ${ACTINIC_SAN_FLAGS})
 
 # --- The plugin.
-add_library(ActinicDevelopSpike MODULE src/actinic_plugin.cpp)
-target_compile_options(ActinicDevelopSpike PRIVATE -Wall -Wextra ${ACTINIC_SAN_FLAGS})
-target_link_libraries(ActinicDevelopSpike PRIVATE actinic_core ofx_support ${ACTINIC_SAN_FLAGS})
-set_target_properties(ActinicDevelopSpike PROPERTIES
+add_library(ActinicDevelop MODULE src/actinic_plugin.cpp)
+target_compile_options(ActinicDevelop PRIVATE -Wall -Wextra ${ACTINIC_SAN_FLAGS})
+target_link_libraries(ActinicDevelop PRIVATE actinic_core ofx_support ${ACTINIC_SAN_FLAGS})
+set_target_properties(ActinicDevelop PROPERTIES
   PREFIX ""
   SUFFIX ".ofx"
-  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/ActinicDevelopSpike.ofx.bundle/Contents/Linux-x86-64")
+  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/ActinicDevelop.ofx.bundle/Contents/Linux-x86-64")
 
 # --- Unit tests.
 if(ACTINIC_BUILD_TESTS)
@@ -89,11 +114,81 @@ if(ACTINIC_BUILD_TESTS)
   add_library(actinic_test_util INTERFACE)
   target_include_directories(actinic_test_util INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
-  foreach(t calibration transform stats render_core log sha256)
+  foreach(t calibration log sha256)
     add_executable(test_${t} tests/test_${t}.cpp)
     target_link_libraries(test_${t} PRIVATE actinic_core actinic_test_util ${ACTINIC_SAN_FLAGS})
     add_test(NAME test_${t} COMMAND test_${t})
     set_tests_properties(test_${t} PROPERTIES
-      ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase1")
+      ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2/schema-v2")
   endforeach()
+
+  add_executable(test_develop tests/test_develop.cpp tests/npz.cpp)
+  target_link_libraries(test_develop PRIVATE actinic_core actinic_test_util
+    ZLIB::ZLIB ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_develop COMMAND test_develop)
+  set_tests_properties(test_develop PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2;TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  add_executable(test_diagnostics tests/test_diagnostics.cpp)
+  target_link_libraries(test_diagnostics PRIVATE actinic_core actinic_test_util
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_diagnostics COMMAND test_diagnostics)
+  set_tests_properties(test_diagnostics PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2;TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  add_executable(test_normalize tests/test_normalize.cpp tests/npz.cpp)
+  target_link_libraries(test_normalize PRIVATE actinic_core actinic_test_util
+    ZLIB::ZLIB ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_normalize COMMAND test_normalize)
+  set_tests_properties(test_normalize PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2;TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  add_executable(test_npz tests/test_npz.cpp tests/npz.cpp)
+  target_link_libraries(test_npz PRIVATE actinic_test_util ZLIB::ZLIB
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_npz COMMAND test_npz)
+  set_tests_properties(test_npz PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2")
+  add_executable(test_render_norm tests/test_render_norm.cpp)
+  target_link_libraries(test_render_norm PRIVATE actinic_core actinic_test_util
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_render_norm COMMAND test_render_norm)
+  set_tests_properties(test_render_norm PROPERTIES
+    ENVIRONMENT "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  add_executable(test_crosstalk_profiles tests/test_crosstalk_profiles.cpp)
+  target_link_libraries(test_crosstalk_profiles PRIVATE actinic_core actinic_test_util
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_crosstalk_profiles COMMAND test_crosstalk_profiles)
+  set_tests_properties(test_crosstalk_profiles PROPERTIES
+    ENVIRONMENT "ACTINIC_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2")
+
+  add_test(NAME test_port_diff
+    COMMAND actinic_port_diff ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2
+            --report ${CMAKE_CURRENT_BINARY_DIR}/port_diff_report.json)
+
+  add_executable(test_negpy_ffi tests/test_negpy_ffi.cpp)
+  target_link_libraries(test_negpy_ffi PRIVATE actinic_core actinic_test_util
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_negpy_ffi COMMAND test_negpy_ffi)
+  set_tests_properties(test_negpy_ffi PROPERTIES
+    ENVIRONMENT "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  add_executable(actinic_cross_check tools/cross_check.cpp tests/npz.cpp)
+  target_include_directories(actinic_cross_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  target_link_libraries(actinic_cross_check PRIVATE actinic_core ZLIB::ZLIB
+    ${ACTINIC_SAN_FLAGS})
+  add_test(NAME test_cross_check
+    COMMAND actinic_cross_check ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2
+            --report ${CMAKE_CURRENT_BINARY_DIR}/cross_check_report.json)
+  add_test(NAME test_cross_check_mutation
+    COMMAND actinic_cross_check ${CMAKE_CURRENT_SOURCE_DIR}/../fixtures/phase2
+            --expect-mutation floors-ceils)
+  set_tests_properties(test_cross_check test_cross_check_mutation PROPERTIES
+    ENVIRONMENT "TSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan-negpy-ffi.supp")
+
+  add_executable(actinic_param_doc tools/param_doc.cpp)
+  target_include_directories(actinic_param_doc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+                           ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  target_link_libraries(actinic_param_doc PRIVATE actinic_core ${ACTINIC_SAN_FLAGS})
 endif()

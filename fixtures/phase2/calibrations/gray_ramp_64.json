@@ -1,0 +1,48 @@
+{
+  "schema_version": 2,
+  "process_mode": "Color Negative",
+  "bounds": {
+    "floors": [
+      -3.2,
+      -3.1,
+      -3.0
+    ],
+    "ceils": [
+      0.0,
+      -0.06,
+      -0.12
+    ]
+  },
+  "white_point_offset": 0.0,
+  "black_point_offset": 0.0,
+  "white_point_trim": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "black_point_trim": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "crosstalk": {
+    "profile": "Generic C41",
+    "strength": 0.0
+  },
+  "metrics": {
+    "pre_trim_floors": [
+      -3.2,
+      -3.1,
+      -3.0
+    ],
+    "pre_trim_ceils": [
+      0.0,
+      -0.06,
+      -0.12
+    ]
+  },
+  "provenance": {
+    "source": "tools/phase2/convert_goldens.py from fixtures/phase2/index.json (case gray_ramp_64)",
+    "negpy_commit": "95003af8f82a1f9e2fc284b3456f0b4cbff2e667"
+  }
+}

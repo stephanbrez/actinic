@@ -191,3 +191,9 @@ ipython_config.py
 /.omp/
 /.mcp.json
 /AGENTS.md
+
+# Rust FFI crate local build dir (cargo test without CARGO_TARGET_DIR)
+/ofx/negpy_ffi/target/
+
+# Phase 2 local-only evidence (like phase1)
+/docs/phase2/evidence/

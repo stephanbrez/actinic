@@ -1,0 +1,3981 @@
+{
+  "negpy_commit": "95003af8f82a1f9e2fc284b3456f0b4cbff2e667",
+  "negpy_package": "cache/phase0/negpy/negpy/__init__.py",
+  "negpy_core": "cache/phase0/negpy/.venv/lib/python3.13/site-packages/negpy_core/__init__.py",
+  "numpy": "2.4.4",
+  "tool": "tools/phase2/reference.py",
+  "tolerance": {
+    "abs": 1e-06,
+    "rel": 1e-06
+  },
+  "provenance": {
+    "input": "the synthetic linear transmittance image fed to the processor, float32 (H, W, 3)",
+    "open_log": "negpy_core.log_density_open(input f32) - the first call of NormalizationProcessor.process (negpy/features/exposure/processor.py; kernel negpy_core/src/analysis.rs log_density_open: NaN/-inf -> log10(1e-6), +inf -> log10(1) = 0, floor 1e-6, no upper clamp)",
+    "unmixed_log": "unmix_log_image(open_log, effective_crosstalk_matrix(config, context.process_mode)) (negpy/features/exposure/normalization.py unmix_log_image); an identity copy of open_log when the effective matrix is None (unmix_log_image returns the input unchanged then)",
+    "normalized": "the return value of NormalizationProcessor(config).process(image, context) (negpy/features/exposure/processor.py), i.e. negpy_core.normalize_log_image on the unmixed log with the final bounds (kernel analysis.rs normalize_log_image: f32 bounds, f64 division, |span| < 1e-6 guard, unclamped)",
+    "pre_trim_bounds": "context.metrics['pre_trim_bounds'], set by NormalizationProcessor.process: the resolve_bounds_detailed(config, analyze) result (negpy/features/exposure/normalization.py) before the white/black point trims",
+    "final_bounds": "context.metrics['final_bounds'], set by NormalizationProcessor.process: the pre-trim bounds after floors += white_point_offset + white_point_trim_<channel> and ceils += black_point_offset + black_point_trim_<channel> (per_channel_point_offsets, negpy/features/process/models.py)",
+    "effective_crosstalk_matrix": "effective_crosstalk_matrix(config, context.process_mode) (negpy/features/exposure/normalization.py): (1-s)I + sM with rows divided by max(row_sum, 1e-6), or None when strength <= 0 or the profile's crosstalk_process does not match the render mode (the B&W gate)",
+    "no_analysis": "analyze_log_exposure_bounds_from_log is patched to raise in both negpy.features.exposure.processor and negpy.features.exposure.normalization for the whole run (capture and check), and every config asserts is_local_initialized before processing"
+  },
+  "no_analysis_proof": "Per case: config.is_local_initialized asserted true before processing, and analyze_log_exposure_bounds_from_log patched to raise for the whole run, so process() aborts if any automatic bounds analysis were attempted. Recorded per case as 'no_analysis_ran' with 'is_local_initialized'.",
+  "port_inputs": "For the C++ port each case needs only its 'config' object here (the full ProcessConfig as JSON, language-neutral) plus the '<case>_input' array from goldens.npz. The stage chain is input -> open_log -> unmixed_log -> normalized with the final bounds; 'effective_crosstalk_matrix' is the resolved unmix (null = identity). crosstalk.json holds the bundled profile data extracted with NegPy's own CrosstalkProfiles parser.",
+  "cases": {
+    "gray_ramp_64": {
+      "families": [
+        "1-gray-ramp",
+        "5-64x64"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {},
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "99c7dd1eb7673b2efa4337dae5007c85284f0b2f4d08cffde2266fb3f8f1f2b6"
+        }
+      }
+    },
+    "chromatic_ramp_64": {
+      "families": [
+        "1-chromatic-ramp"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {},
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "e966763dbd47e4cf1d311c566bf44686bfb9a730bc42cfbe50e49948b4452131"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "73849fdd5657a9155b55b0026a78f83b069eb81263889b186715f882097f627a"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "73849fdd5657a9155b55b0026a78f83b069eb81263889b186715f882097f627a"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "49e15bab17e542af56e496c4ece977b0f465e901841aeb9deac0a4e4bccbc9b9"
+        }
+      }
+    },
+    "dense_saturated": {
+      "families": [
+        "2-dense-saturated"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "dense_le_1e-5": true,
+        "dense_below_zero": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "91f3f52be8ed40ec7546187b52f4530de13020b9b44b3e928b969f5b102a4584"
+        },
+        "open_log": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c0ea8362fc2c86b48fe9efa4d788aa43f0428e4bab9cc5716c32e807be9c14e6"
+        },
+        "unmixed_log": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c0ea8362fc2c86b48fe9efa4d788aa43f0428e4bab9cc5716c32e807be9c14e6"
+        },
+        "normalized": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "3cd6edc9a27faa92f320fc8d72a45909b171635698deb20c77af8dcc8f2533e7"
+        }
+      }
+    },
+    "film_base_patch": {
+      "families": [
+        "3-film-base-patch"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "film_base_uniform": true,
+        "film_base_high_T": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "03014eb7e0ccc4d53ca446062a4c82bfe626ceb07329defc1465288b7177e3c8"
+        },
+        "open_log": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "1ea193c2be99b104fd4dfdd760aaf5f22664276e3c69544a2bb3b341ac5898ae"
+        },
+        "unmixed_log": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "1ea193c2be99b104fd4dfdd760aaf5f22664276e3c69544a2bb3b341ac5898ae"
+        },
+        "normalized": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "7b2cd622eb75a32789d6f69af43bd0fe8f0c33da8118936bf5aa678d5c61dce7"
+        }
+      }
+    },
+    "near_clip": {
+      "families": [
+        "3-near-clip"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "near_clip_range": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "6ce9f0191cc83739b21e44165ae75e79507c2275a846c2150e9fcb4307ec0dae"
+        },
+        "open_log": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "59ca3d07907131fa561db9def09b46688629210af8879c19d4fff2bc3d5d068e"
+        },
+        "unmixed_log": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "59ca3d07907131fa561db9def09b46688629210af8879c19d4fff2bc3d5d068e"
+        },
+        "normalized": {
+          "shape": [
+            16,
+            16,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "03c721447f0539b412dda603b85c53334ff7256b9465616862728a600965920c"
+        }
+      }
+    },
+    "edge_values": {
+      "families": [
+        "4-edge-values"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "edge_zero": true,
+        "edge_negative": true,
+        "edge_tiny_1e-8": true,
+        "edge_one": true,
+        "edge_above_one_1.2_4.0": true,
+        "edge_nan": true,
+        "edge_pos_inf": true,
+        "edge_neg_inf": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            8,
+            8,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "b780cce2e51c6d4caf6bfc280a574d0fbe94c7180e17c486d4d23f423ad0f2b4"
+        },
+        "open_log": {
+          "shape": [
+            8,
+            8,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "84ceaaaf28955e4033869b3f17bccf6b3c0235177b1006379fbff190f8d3c5d0"
+        },
+        "unmixed_log": {
+          "shape": [
+            8,
+            8,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "84ceaaaf28955e4033869b3f17bccf6b3c0235177b1006379fbff190f8d3c5d0"
+        },
+        "normalized": {
+          "shape": [
+            8,
+            8,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "8d6db1bf504dc4b1b71d7a45ee3b49fb67da92e44f357438e061fe5ac59dcf7c"
+        }
+      }
+    },
+    "size_1x1": {
+      "families": [
+        "5-small-sizes"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {},
+      "arrays": {
+        "input": {
+          "shape": [
+            1,
+            1,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "fbfe4ca61ec299680879894a16ca776f81f23454312659ac8736249aa1e9722b"
+        },
+        "open_log": {
+          "shape": [
+            1,
+            1,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "1706bad0a96b756a926e03dbfc3c2ee759e6e476672bb740fcfb047f63886048"
+        },
+        "unmixed_log": {
+          "shape": [
+            1,
+            1,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "1706bad0a96b756a926e03dbfc3c2ee759e6e476672bb740fcfb047f63886048"
+        },
+        "normalized": {
+          "shape": [
+            1,
+            1,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "146000ad4d67ab88a8a228216516f8aabcdd8809a85117b4c7f7288cedd62963"
+        }
+      }
+    },
+    "size_1x7": {
+      "families": [
+        "5-small-sizes"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {},
+      "arrays": {
+        "input": {
+          "shape": [
+            1,
+            7,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "b85712ae3f7d05927f75ba34ee7ea48f39c255e1d835e84cdd6ff73bac4d8896"
+        },
+        "open_log": {
+          "shape": [
+            1,
+            7,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "bd33d3be680c8b4c0cfd2f79cfebd10a398bc1621de5da9e20d38aa7a5475565"
+        },
+        "unmixed_log": {
+          "shape": [
+            1,
+            7,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "bd33d3be680c8b4c0cfd2f79cfebd10a398bc1621de5da9e20d38aa7a5475565"
+        },
+        "normalized": {
+          "shape": [
+            1,
+            7,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "e84bd5497df834d5dadb6517b62dd2644eb5ed3a27d033c1da410231152bd5c7"
+        }
+      }
+    },
+    "size_13x5": {
+      "families": [
+        "5-small-sizes"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {},
+      "arrays": {
+        "input": {
+          "shape": [
+            13,
+            5,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "a420f81886e287f61f2550a47d627cdb596a9f1546448373942daf41c13ac781"
+        },
+        "open_log": {
+          "shape": [
+            13,
+            5,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "f54e00091a1450fff3808e572def0518b1d215921605fa2dee1734354ba4e5b1"
+        },
+        "unmixed_log": {
+          "shape": [
+            13,
+            5,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "f54e00091a1450fff3808e572def0518b1d215921605fa2dee1734354ba4e5b1"
+        },
+        "normalized": {
+          "shape": [
+            13,
+            5,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "b15bdb61a00a2c608370e3cf88c24e7c284381bd36be38300d2da706ee1cfb1a"
+        }
+      }
+    },
+    "manual_dmin_only": {
+      "families": [
+        "6-manual-dmin-only"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": [
+          0.02,
+          -0.04,
+          -0.08
+        ],
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.02,
+        -0.04,
+        -0.08
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.02,
+        -0.04,
+        -0.08
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "manual_dmin_replaces_ceils": true,
+        "floors_from_local": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "f5f270d95ed528c3eeb2b33b9690bdbf623c5ac42ff39ca46002b67ffbfaf856"
+        }
+      }
+    },
+    "manual_dmax_only": {
+      "families": [
+        "6-manual-dmax-only"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": [
+          -3.4,
+          -3.3,
+          -3.2
+        ],
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.4,
+        -3.3,
+        -3.2
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.4,
+        -3.3,
+        -3.2
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "manual_dmax_replaces_floors": true,
+        "ceils_from_local": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "7b3445af4e1415630f5ab00d0bd972e79bd15ce988990b13eee1f52040006ec5"
+        }
+      }
+    },
+    "point_offsets_trims": {
+      "families": [
+        "7-point-offsets-trims"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": -0.05,
+        "black_point_offset": 0.04,
+        "white_point_trim_red": 0.03,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": -0.02,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.02,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.22,
+        -3.15,
+        -3.07
+      ],
+      "final_ceils": [
+        0.04,
+        0.0,
+        -0.07999999999999999
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "trims_shift_floors": true,
+        "trims_shift_ceils": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "e966763dbd47e4cf1d311c566bf44686bfb9a730bc42cfbe50e49948b4452131"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "73849fdd5657a9155b55b0026a78f83b069eb81263889b186715f882097f627a"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "73849fdd5657a9155b55b0026a78f83b069eb81263889b186715f882097f627a"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "400e56e6624e603c629eaa3c692645476515fd4ca89e6f54ead72dbdeda04bec"
+        }
+      }
+    },
+    "crosstalk_generic_s0": {
+      "families": [
+        "8-strength-0",
+        "8-generic-c41"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "strength_0_identity": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "99c7dd1eb7673b2efa4337dae5007c85284f0b2f4d08cffde2266fb3f8f1f2b6"
+        }
+      }
+    },
+    "crosstalk_generic_s05": {
+      "families": [
+        "8-strength-partial",
+        "8-generic-c41"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.5,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": [
+        [
+          1.0362694300518136,
+          -0.02590673575129534,
+          -0.010362694300518135
+        ],
+        [
+          -0.021276595744680854,
+          1.0638297872340425,
+          -0.04255319148936171
+        ],
+        [
+          -0.005291005291005292,
+          -0.052910052910052914,
+          1.0582010582010584
+        ]
+      ],
+      "effective_crosstalk_identity": false,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "unmix_applied": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "599f392dcecda247687949d021f7b18269ebf84178211cbf58eaa5f28b1e88e3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "100ad0754f7e1d1b8db46f6e13a4cd25774bcb0c1d7849dd0515323d1413016c"
+        }
+      }
+    },
+    "crosstalk_generic_s1": {
+      "families": [
+        "8-strength-1",
+        "8-generic-c41"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 1.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": [
+        [
+          1.0752688172043012,
+          -0.05376344086021506,
+          -0.021505376344086023
+        ],
+        [
+          -0.045454545454545456,
+          1.1363636363636365,
+          -0.09090909090909091
+        ],
+        [
+          -0.011235955056179775,
+          -0.11235955056179776,
+          1.1235955056179776
+        ]
+      ],
+      "effective_crosstalk_identity": false,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "unmix_applied": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "f4b8a150961cf88b7abb3ecb82c32122c59ffb34113afcd88cac3a1b951b3235"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "bf6c7a76209503196cdcebf3796fe8239be1f8e51c778889b704ba3b83beda1b"
+        }
+      }
+    },
+    "crosstalk_ektar_s0": {
+      "families": [
+        "8-strength-0",
+        "8-stock-profiles"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": [
+          1.0,
+          -0.0739,
+          -0.0004,
+          -0.0972,
+          1.0,
+          -0.0692,
+          -0.1037,
+          0.0157,
+          1.0
+        ],
+        "crosstalk_profile": "Kodak Ektar 100 (approx)",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "strength_0_identity": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "99c7dd1eb7673b2efa4337dae5007c85284f0b2f4d08cffde2266fb3f8f1f2b6"
+        }
+      }
+    },
+    "crosstalk_ektar_s1": {
+      "families": [
+        "8-strength-1",
+        "8-stock-profiles"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 1.0,
+        "crosstalk_matrix": [
+          1.0,
+          -0.0739,
+          -0.0004,
+          -0.0972,
+          1.0,
+          -0.0692,
+          -0.1037,
+          0.0157,
+          1.0
+        ],
+        "crosstalk_profile": "Kodak Ektar 100 (approx)",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": [
+        [
+          1.0802635843145727,
+          -0.0798314788808469,
+          -0.0004321054337258291
+        ],
+        [
+          -0.11660268714011515,
+          1.199616122840691,
+          -0.08301343570057582
+        ],
+        [
+          -0.11370614035087719,
+          0.017214912280701752,
+          1.0964912280701753
+        ]
+      ],
+      "effective_crosstalk_identity": false,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "unmix_applied": true,
+        "stock_matrix_baked": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "0d7a9983972664e4d8d6c374e72fa9ad6a8dbc481e441ceaf5ded7ac9b6a2a3c"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "9de7770f48eb733e69bc1f44be3bfc3fa150aecb9f1f2e28b5d14c81eeff539f"
+        }
+      }
+    },
+    "crosstalk_pro400h_s06": {
+      "families": [
+        "8-strength-partial",
+        "8-stock-profiles"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.6,
+        "crosstalk_matrix": [
+          1.0,
+          -0.0278,
+          -0.0186,
+          -0.059,
+          1.0,
+          -0.0488,
+          -0.0128,
+          -0.1196,
+          1.0
+        ],
+        "crosstalk_profile": "Fujicolor Pro 400H (approx)",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": [
+        [
+          1.0286372613561554,
+          -0.017157669519420667,
+          -0.011479591836734691
+        ],
+        [
+          -0.03784800923748021,
+          1.0691528033186501,
+          -0.03130479408117008
+        ],
+        [
+          -0.00834274789258712,
+          -0.0779525506213609,
+          1.086295298513948
+        ]
+      ],
+      "effective_crosstalk_identity": false,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "unmix_applied": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "0d22d4b0b808872d0f1e503f67d2b00373c8b83803e4deaba65dfb7488520ee4"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "469cbe3f1ab4dd1ad0c8be303ef5b626e0f0045023ac1e410f986f6744429f5b"
+        }
+      }
+    },
+    "crosstalk_gold_s03": {
+      "families": [
+        "8-strength-partial",
+        "8-stock-profiles"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.35,
+        "crosstalk_matrix": [
+          1.0,
+          -0.0733,
+          -0.0006,
+          -0.0961,
+          1.0,
+          -0.0679,
+          -0.1054,
+          0.0126,
+          1.0
+        ],
+        "crosstalk_profile": "Kodak Gold 200 (approx)",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": [
+        [
+          1.0265517613061845,
+          -0.026336185436310163,
+          -0.00021557586987429873
+        ],
+        [
+          -0.0356832166348398,
+          1.0608953957139826,
+          -0.025212179079142794
+        ],
+        [
+          -0.038128410782206044,
+          0.0045580453117248215,
+          1.033570365470481
+        ]
+      ],
+      "effective_crosstalk_identity": false,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "unmix_applied": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "2ff9abb151285c192d908a47538c7f86176afef03989e782d752b631db6a832e"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "d74ddd140bed158a109419a226950f2fd0795d94156fd02a79a2a72558b3f5ef"
+        }
+      }
+    },
+    "crosstalk_vision3_s1": {
+      "families": [
+        "8-strength-1",
+        "8-stock-profiles"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 1.0,
+        "crosstalk_matrix": [
+          1.0,
+          -0.0906,
+          0.0091,
+          -0.1274,
+          1.0,
+          -0.0565,
+          -0.0661,
+          0.0177,
+          1.0
+        ],
+        "crosstalk_profile": "Kodak VISION3 250D 5207/7207 (approx)",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": [
+        [
+          1.0887316276537833,
+          -0.09863908546543278,
+          0.00990745781164943
+        ],
+        [
+          -0.15610832005881634,
+          1.2253400318588408,
+          -0.0692317118000245
+        ],
+        [
+          -0.06946195880622111,
+          0.018600252206809584,
+          1.0508617065994115
+        ]
+      ],
+      "effective_crosstalk_identity": false,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "unmix_applied": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "af07229597d33a23fc8da5bae67b9e3b74cb43ca8849778b958d5ace9867ca9a"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "71acf7b2e624f575aa344d9bfb27f538de19538683d1f7b9e37d433dbc6297cb"
+        }
+      }
+    },
+    "bw_stock_c41_s1": {
+      "families": [
+        "8b-bw-stock-c41-strength"
+      ],
+      "config": {
+        "process_mode": "B&W Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 1.0,
+        "crosstalk_matrix": [
+          1.0,
+          -0.0739,
+          -0.0004,
+          -0.0972,
+          1.0,
+          -0.0692,
+          -0.1037,
+          0.0157,
+          1.0
+        ],
+        "crosstalk_profile": "Kodak Ektar 100 (approx)",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "B&W Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "bw_gated_identity": true,
+        "strength_positive": true,
+        "mode_bw": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "99c7dd1eb7673b2efa4337dae5007c85284f0b2f4d08cffde2266fb3f8f1f2b6"
+        }
+      }
+    },
+    "bw_crosstalk_off": {
+      "families": [
+        "8b-bw-crosstalk-off"
+      ],
+      "config": {
+        "process_mode": "B&W Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -3.2,
+          -3.1,
+          -3.0
+        ],
+        "local_ceils": [
+          0.0,
+          -0.06,
+          -0.12
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "B&W Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "final_floors": [
+        -3.2,
+        -3.1,
+        -3.0
+      ],
+      "final_ceils": [
+        0.0,
+        -0.06,
+        -0.12
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "bw_gated_identity": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "99c7dd1eb7673b2efa4337dae5007c85284f0b2f4d08cffde2266fb3f8f1f2b6"
+        }
+      }
+    },
+    "span_tiny": {
+      "families": [
+        "9-span-tiny"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "local_ceils": [
+          0.5000006,
+          0.5000006,
+          0.5000006
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "pre_trim_ceils": [
+        0.5000006,
+        0.5000006,
+        0.5000006
+      ],
+      "final_floors": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "final_ceils": [
+        0.5000006,
+        0.5000006,
+        0.5000006
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "span_below_1e-6_f32": true,
+        "guard_denominator_used": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "db65fefcd353179984ef475867b712cba3c5c4ffd6eb19ef4ea3311d5a4e9c58"
+        }
+      }
+    },
+    "span_zero": {
+      "families": [
+        "9-span-zero"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          0.7,
+          0.7,
+          0.7
+        ],
+        "local_ceils": [
+          0.7,
+          0.7,
+          0.7
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "pre_trim_ceils": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "final_floors": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "final_ceils": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "span_exactly_zero": true,
+        "guard_denominator_used": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "c5f62fc7c9f74a4a6e7eee060ebc2ecd0ac8cedad676509c4d9d9d52346ffa68"
+        },
+        "open_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "unmixed_log": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "4df7e026a10bddc06b582d5dd2c13004577899cfba8fc9e6a22c972d8a7895d3"
+        },
+        "normalized": {
+          "shape": [
+            64,
+            64,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "6e5d35123815dce7a0c923d88893529d43407f40e7621d4934bbdc03db5dc2c1"
+        }
+      }
+    },
+    "beyond_unit": {
+      "families": [
+        "10-beyond-unit"
+      ],
+      "config": {
+        "process_mode": "Color Negative",
+        "source_color": null,
+        "linear_raw": false,
+        "positive_source": false,
+        "source_encoding": "auto",
+        "slide_bw": false,
+        "demosaic_preview": "Auto",
+        "demosaic_export": "Auto",
+        "highlight_reconstruction": 0,
+        "analysis_buffer": 0.05,
+        "analysis_rect": null,
+        "meter_rect": null,
+        "meter_key": "",
+        "film_base": null,
+        "manual_dmin": null,
+        "manual_dmax": null,
+        "manual_dmin_at": null,
+        "manual_dmax_at": null,
+        "luma_range_clip": 0.0,
+        "color_range_clip": 1.0,
+        "use_luma_average": false,
+        "use_color_average": false,
+        "locked_floors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "locked_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_floors": [
+          -2.0,
+          -2.0,
+          -2.0
+        ],
+        "local_ceils": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "use_cast_average": false,
+        "locked_neutral_axis": null,
+        "white_point_offset": 0.0,
+        "black_point_offset": 0.0,
+        "white_point_trim_red": 0.0,
+        "white_point_trim_green": 0.0,
+        "white_point_trim_blue": 0.0,
+        "black_point_trim_red": 0.0,
+        "black_point_trim_green": 0.0,
+        "black_point_trim_blue": 0.0,
+        "crosstalk_strength": 0.0,
+        "crosstalk_matrix": null,
+        "crosstalk_profile": "Generic C41",
+        "crosstalk_process": "Color Negative",
+        "fade_ratio_r": 1.0,
+        "fade_density_shift": 0.0,
+        "fade_ratio_g": 1.0,
+        "fade_ratio_b": 1.0,
+        "fade_white_anchor": false,
+        "fade_white_r": 0.0,
+        "fade_white_g": 0.0,
+        "fade_white_b": 0.0,
+        "fade_white_space": "",
+        "fade_crossover": 0.0,
+        "fade_crossover_table": null,
+        "fade_crossover_space": "",
+        "fade_auto_red": false,
+        "fade_red_trim": 1.0,
+        "fade_neutrals_mix": 0.0,
+        "sensor_matrix": null,
+        "sensor_profile": "None",
+        "sensor_unmix": "two_scale",
+        "hue_trim": 0.0,
+        "lock_bounds": false,
+        "roll_name": null,
+        "baseline_source": ""
+      },
+      "context_process_mode": "Color Negative",
+      "effective_crosstalk_matrix": null,
+      "effective_crosstalk_identity": true,
+      "pre_trim_floors": [
+        -2.0,
+        -2.0,
+        -2.0
+      ],
+      "pre_trim_ceils": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "final_floors": [
+        -2.0,
+        -2.0,
+        -2.0
+      ],
+      "final_ceils": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "is_local_initialized": true,
+      "no_analysis_ran": true,
+      "reaches": {
+        "normalized_above_1": true,
+        "normalized_below_0": true
+      },
+      "arrays": {
+        "input": {
+          "shape": [
+            1,
+            2,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "0d44cb7a73ef067f1204efb4ced21eba62e5569c82663808c383b1745c05bb99"
+        },
+        "open_log": {
+          "shape": [
+            1,
+            2,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "55c157467662a4671dd4a4d353473a280d5c855776f9fbddc13873e5ffad6c55"
+        },
+        "unmixed_log": {
+          "shape": [
+            1,
+            2,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "55c157467662a4671dd4a4d353473a280d5c855776f9fbddc13873e5ffad6c55"
+        },
+        "normalized": {
+          "shape": [
+            1,
+            2,
+            3
+          ],
+          "dtype": "float32",
+          "sha256": "be3cef3bf25d866fb2a2b6446d5af849c4fc463bb5bb7e628538739b09617f98"
+        }
+      }
+    }
+  }
+}

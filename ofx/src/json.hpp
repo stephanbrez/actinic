@@ -1,8 +1,3 @@
-// Strict minimal JSON parser for the Actinic Phase 1 spike.
-//
-// Parse-only DOM for the calibration schema. Deliberately small so every
-// policy (duplicate keys, BOM, number range, nesting depth) is explicit and
-// testable; the contract forbids pulling paths or commands out of JSON.
 #ifndef ACTINIC_JSON_H
 #define ACTINIC_JSON_H
 
@@ -37,6 +32,7 @@ struct JsonError : std::runtime_error {
 // Parses `text` completely; trailing bytes are an error.
 // Throws JsonError on any violation.
 Json parseJson(const std::string &text);
+std::string serializeJson(const Json &v);
 
 } // namespace actinic
 

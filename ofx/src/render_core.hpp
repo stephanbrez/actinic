@@ -1,10 +1,7 @@
-// Render-window processing: applies GainOffset to exactly the requested
-// window of a float RGBA image. Pure function of its arguments; per-pixel
-// independent, so any tiling of the window produces a bit-identical result.
 #ifndef ACTINIC_RENDER_CORE_H
 #define ACTINIC_RENDER_CORE_H
 
-#include "transform.hpp"
+#include "normalize.hpp"
 
 namespace actinic {
 
@@ -21,8 +18,8 @@ struct PixelWindow {
 // srcBase/dstBase point at pixel (0,0) of their buffers; rowBytes is the byte
 // stride of each row. Precondition: window lies inside both buffers' bounds.
 // Only pixels inside the window are written to dst.
-void renderWindow(const float *srcBase, int srcRowBytes, float *dstBase, int dstRowBytes,
-                  const PixelWindow &window, const GainOffset &g);
+int renderWindow(const float *srcBase, int srcRowBytes, float *dstBase, int dstRowBytes,
+                 const PixelWindow &window, const NormParams &p, double renderScale);
 
 } // namespace actinic
 

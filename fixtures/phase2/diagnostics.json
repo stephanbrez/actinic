@@ -1,0 +1,53 @@
+{
+  "negpy_commit": "95003af8f82a1f9e2fc284b3456f0b4cbff2e667",
+  "tool": "tools/phase2/diagnostics.py",
+  "provenance": {
+    "call": "negpy.features.exposure.normalization.measure_clip_fractions(image, None, 0.05): the default analysis buffer 0.05 (ProcessConfig.analysis_buffer, negpy/features/process/models.py), stride-4 row/column sampling, >= 0.99 on the linear values (negpy_core/src/analysis.rs clip_fractions)",
+    "arrays": "the same formulas ofx/tests/test_diagnostics.cpp constructs; f32 values",
+    "note": "Analyze reports these fractions per channel; counts of non-finite/<=0/>1 samples are plugin diagnostics with no NegPy counterpart and are tested against hand-derived values."
+  },
+  "arrays": {
+    "ramp_13x5": {
+      "shape": [
+        13,
+        5,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "5f8dcf70631e866ef59fbc65412dad2cf4a2d93d059472d76ddff91e112df545",
+      "clip_fractions": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    },
+    "clips_64x64": {
+      "shape": [
+        64,
+        64,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "e5f12158cdcc64e7836278c0b6ef9ebc60ce037678d09adb7fbc137d5af72935",
+      "clip_fractions": [
+        0.14222222222222222,
+        0.14222222222222222,
+        0.14222222222222222
+      ]
+    },
+    "tiny_3x3": {
+      "shape": [
+        3,
+        3,
+        3
+      ],
+      "dtype": "float32",
+      "sha256": "c2230668bdafb1414dda15352b67f732a1694450065edd9534f2c79e2c0b84b9",
+      "clip_fractions": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  }
+}

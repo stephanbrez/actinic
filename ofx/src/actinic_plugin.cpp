@@ -1,12 +1,3 @@
-// Actinic Develop Spike — OFX filter wrapper.
-//
-// Rules (contracts VAL-HOST-*, VAL-IMPORT-*, VAL-ANALYZE-*, VAL-RENDER-*):
-//   - Import/Analyze run only from changedParam with reason UserEdited and
-//     write inside one beginEditBlock/endEditBlock;
-//   - render reads params but never writes any; no mutable shared state;
-//   - no overlay interact, no isIdentity override, tiles declared off;
-//   - Analyze fetchImage uses the source clip's RoD as explicit region;
-//   - exceptions never cross the C boundary from our own code paths.
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -17,43 +8,24 @@
 
 #include "build_id.h"
 #include "calibration.hpp"
+#include "develop.hpp"
+#include "develop_params.hpp"
 #include "log.hpp"
-#include "render_core.hpp"
 #include "sha256.hpp"
 #include "stats.hpp"
-#include "transform.hpp"
 
 #include "ofxsImageEffect.h"
 #include "ofxsParam.h"
 
 #ifndef ACTINIC_PLUGIN_ID
-#define ACTINIC_PLUGIN_ID "org.actinic.DevelopSpike"
+#define ACTINIC_PLUGIN_ID "org.actinic.Develop"
 #endif
 
 namespace {
 
 const std::string kPluginId = ACTINIC_PLUGIN_ID;
-const std::string kPluginLabel = "Actinic Develop Spike";
+const std::string kPluginLabel = "Actinic Develop";
 const std::string kPluginGrouping = "Actinic";
-
-const char *kBuildId = "buildId";
-const char *kCalibPath = "calibrationPath";
-const char *kImportBtn = "importCalibration";
-const char *kAnalyzeBtn = "analyzeSource";
-const char *kGain[3] = {"gainR", "gainG", "gainB"};
-const char *kOffset[3] = {"offsetR", "offsetG", "offsetB"};
-const char *kProvPath = "provSourcePath";
-const char *kProvSchema = "provSchemaVersion";
-const char *kProvTime = "provImportTime";
-const char *kProvSha = "provContentSha256";
-const char *kStatMin[3] = {"statMinR", "statMinG", "statMinB"};
-const char *kStatMax[3] = {"statMaxR", "statMaxG", "statMaxB"};
-const char *kStatMean[3] = {"statMeanR", "statMeanG", "statMeanB"};
-const char *kStatPixels = "statPixelCount";
-const char *kStatNonFinite = "statNonFiniteCount";
-const char *kAnalysisMeta = "analysisMeta";
-const char *kAnalysisStatus = "analysisStatus";
-const char *kStatus = "status";
 
 // OFX rects are {x1,y1,x2,y2} (min, max).
 std::string rectText(const OfxRectI &r) {
@@ -82,11 +54,12 @@ std::string nowIso() {
   return buf;
 }
 
+std::string quote(const std::string &s) { return "\"" + actinic::log::jsonEscape(s) + "\""; }
+
 void logAction(const std::string &instanceId, const std::string &action, const std::string &status,
                const std::string &extra = "") {
-  std::string payload = "\"instance\":\"" + actinic::log::jsonEscape(instanceId) +
-                        "\",\"action\":\"" + actinic::log::jsonEscape(action) +
-                        "\",\"status\":\"" + actinic::log::jsonEscape(status) + "\"";
+  std::string payload = "\"instance\":" + quote(instanceId) + ",\"action\":" + quote(action) +
+                        ",\"status\":" + quote(status);
   if (!extra.empty()) payload += "," + extra;
   actinic::log::event(payload);
 }
@@ -98,23 +71,37 @@ public:
   explicit ActinicPlugin(OfxImageEffectHandle handle) : ImageEffect(handle) {
     srcClip_ = fetchClip("Source");
     dstClip_ = fetchClip("Output");
-    pathParam_ = fetchStringParam(kCalibPath);
-    provParams_[0] = fetchStringParam(kProvPath);
-    provParams_[1] = fetchStringParam(kProvSchema);
-    provParams_[2] = fetchStringParam(kProvTime);
-    provParams_[3] = fetchStringParam(kProvSha);
+    pathParam_ = fetchStringParam(actinic::kParamCalibPath);
+    modeParam_ = fetchChoiceParam(actinic::kParamCalibrationMode);
+    processModeParam_ = fetchChoiceParam(actinic::kParamProcessMode);
+    profileParam_ = fetchChoiceParam(actinic::kParamCrosstalkProfile);
     for (int c = 0; c < 3; ++c) {
-      gainParams_[c] = fetchDoubleParam(kGain[c]);
-      offsetParams_[c] = fetchDoubleParam(kOffset[c]);
-      minParams_[c] = fetchDoubleParam(kStatMin[c]);
-      maxParams_[c] = fetchDoubleParam(kStatMax[c]);
-      meanParams_[c] = fetchDoubleParam(kStatMean[c]);
+      floorParams_[c] = fetchDoubleParam(actinic::kParamFloors[c]);
+      ceilParams_[c] = fetchDoubleParam(actinic::kParamCeils[c]);
+      dmaxParams_[c] = fetchDoubleParam(actinic::kParamManualDmax[c]);
+      dminParams_[c] = fetchDoubleParam(actinic::kParamManualDmin[c]);
+      wpTrimParams_[c] = fetchDoubleParam(actinic::kParamWpTrim[c]);
+      bpTrimParams_[c] = fetchDoubleParam(actinic::kParamBpTrim[c]);
+      clipParams_[c] = fetchDoubleParam(actinic::kParamDiagClip[c]);
     }
-    pixelsParam_ = fetchIntParam(kStatPixels);
-    nonFiniteParam_ = fetchIntParam(kStatNonFinite);
-    metaParam_ = fetchStringParam(kAnalysisMeta);
-    analysisStatusParam_ = fetchStringParam(kAnalysisStatus);
-    statusParam_ = fetchStringParam(kStatus);
+    dmaxEnableParam_ = fetchBooleanParam(actinic::kParamManualDmaxEnable);
+    dminEnableParam_ = fetchBooleanParam(actinic::kParamManualDminEnable);
+    wpOffsetParam_ = fetchDoubleParam(actinic::kParamWhitePointOffset);
+    bpOffsetParam_ = fetchDoubleParam(actinic::kParamBlackPointOffset);
+    strengthParam_ = fetchDoubleParam(actinic::kParamCrosstalkStrength);
+    provParams_[0] = fetchStringParam(actinic::kParamProvSourcePath);
+    provParams_[1] = fetchStringParam(actinic::kParamProvSchemaVersion);
+    provParams_[2] = fetchStringParam(actinic::kParamProvImportTime);
+    provParams_[3] = fetchStringParam(actinic::kParamProvContentSha256);
+    provParams_[4] = fetchStringParam(actinic::kParamProvMeta);
+    metricsParam_ = fetchStringParam(actinic::kParamCarriedMetrics);
+    diagNonFiniteParam_ = fetchIntParam(actinic::kParamDiagNonFinite);
+    diagLeZeroParam_ = fetchIntParam(actinic::kParamDiagLeZero);
+    diagGtOneParam_ = fetchIntParam(actinic::kParamDiagGtOne);
+    metaParam_ = fetchStringParam(actinic::kParamAnalysisMeta);
+    analysisStatusParam_ = fetchStringParam(actinic::kParamAnalysisStatus);
+    statusParam_ = fetchStringParam(actinic::kParamStatus);
+    paramSchemaParam_ = fetchStringParam(actinic::kParamParamSchemaVersion);
     instanceId_ = "inst-" + std::to_string(++gInstanceCounter);
     logAction(instanceId_, "instance create", "ok");
   }
@@ -128,8 +115,9 @@ public:
       return;
     }
     try {
-      if (paramName == kImportBtn) doImport(args);
-      else if (paramName == kAnalyzeBtn) doAnalyze(args);
+      if (paramName == actinic::kParamImportBtn) doImport(args);
+      else if (paramName == actinic::kParamAnalyzeBtn) doAnalyze(args);
+      else if (isCalibrationParam(paramName)) updateStatus("changedParam " + paramName);
       else logAction(instanceId_, "changedParam " + paramName, "ignored");
     } catch (const std::exception &e) {
       // Our own paths never let an exception cross the C boundary; report via
@@ -137,8 +125,7 @@ public:
       std::string msg = std::string("Actinic internal error: ") + e.what();
       statusParam_->setValue(msg);
       sendMessage(OFX::Message::eMessageError, "actinic.internal", msg);
-      logAction(instanceId_, paramName, "error",
-                std::string("\"detail\":\"") + actinic::log::jsonEscape(e.what()) + "\"");
+      logAction(instanceId_, paramName, "error", "\"detail\":" + quote(e.what()));
     }
   }
 
@@ -148,26 +135,76 @@ public:
     try {
       doRender(args);
     } catch (const OFX::Exception::Suite &e) {
-      logAction(instanceId_, "render", "error",
-                std::string("\"detail\":\"") + actinic::log::jsonEscape(e.what()) + "\"");
+      logAction(instanceId_, "render", "error", "\"detail\":" + quote(e.what()));
       throw;
     } catch (const std::exception &e) {
-      logAction(instanceId_, "render", "error",
-                std::string("\"detail\":\"") + actinic::log::jsonEscape(e.what()) + "\"");
+      logAction(instanceId_, "render", "error", "\"detail\":" + quote(e.what()));
       throw;
     }
   }
 
 private:
+  static bool isCalibrationParam(const std::string &name) {
+    if (name == actinic::kParamCalibrationMode || name == actinic::kParamProcessMode ||
+        name == actinic::kParamManualDmaxEnable || name == actinic::kParamManualDminEnable ||
+        name == actinic::kParamWhitePointOffset || name == actinic::kParamBlackPointOffset ||
+        name == actinic::kParamCrosstalkProfile || name == actinic::kParamCrosstalkStrength)
+      return true;
+    for (int c = 0; c < 3; ++c)
+      if (name == actinic::kParamFloors[c] || name == actinic::kParamCeils[c] ||
+          name == actinic::kParamManualDmax[c] || name == actinic::kParamManualDmin[c] ||
+          name == actinic::kParamWpTrim[c] || name == actinic::kParamBpTrim[c])
+        return true;
+    return false;
+  }
+
+  actinic::DevelopParams readDevelopParams() {
+    actinic::DevelopParams p;
+    int mode = 0;
+    modeParam_->getValue(mode);
+    p.fixed = mode == 1; // 0 = Uncalibrated, 1 = Fixed
+    int pm = 0;
+    processModeParam_->getValue(pm);
+    p.process_mode = pm == 1 ? actinic::ProcessMode::BW : actinic::ProcessMode::C41;
+    for (int c = 0; c < 3; ++c) {
+      floorParams_[c]->getValue(p.floors[c]);
+      ceilParams_[c]->getValue(p.ceils[c]);
+      dmaxParams_[c]->getValue(p.manual_dmax[c]);
+      dminParams_[c]->getValue(p.manual_dmin[c]);
+      wpTrimParams_[c]->getValue(p.white_point_trim[c]);
+      bpTrimParams_[c]->getValue(p.black_point_trim[c]);
+    }
+    dmaxEnableParam_->getValue(p.manual_dmax_enable);
+    dminEnableParam_->getValue(p.manual_dmin_enable);
+    wpOffsetParam_->getValue(p.white_point_offset);
+    bpOffsetParam_->getValue(p.black_point_offset);
+    strengthParam_->getValue(p.crosstalk_strength);
+    int profile = 0;
+    profileParam_->getValue(profile);
+    const std::vector<std::string> choices = actinic::crosstalkProfileChoices();
+    p.crosstalk_profile = profile >= 0 && static_cast<size_t>(profile) < choices.size()
+                              ? choices[static_cast<size_t>(profile)]
+                              : std::string();
+    return p;
+  }
+
+  void updateStatus(const std::string &action) {
+    const actinic::DevelopParams p = readDevelopParams();
+    const std::string status = actinic::developStatus(p);
+    beginEditBlock("actinic-status");
+    statusParam_->setValue(status);
+    endEditBlock();
+    logAction(instanceId_, action, "ok", "\"status\":" + quote(status));
+  }
+
   void doImport(const OFX::InstanceChangedArgs &args) {
     std::string path;
     pathParam_->getValue(path);
     logAction(instanceId_, "import", "start",
-              std::string("\"path\":\"") + actinic::log::jsonEscape(path) + "\",\"time\":" +
-                  std::to_string(args.time));
-    actinic::LoadedCalibration loaded;
+              "\"path\":" + quote(path) + ",\"time\":" + std::to_string(args.time));
+    actinic::LoadedCalibrationV2 loaded;
     try {
-      loaded = actinic::loadCalibrationFileDetailed(path);
+      loaded = actinic::loadCalibrationFileDetailedV2(path);
     } catch (const actinic::CalibrationError &e) {
       // Snapshot and provenance untouched; report via message + status param.
       std::string msg = std::string("Import failed: ") + e.what();
@@ -176,30 +213,46 @@ private:
       endEditBlock();
       sendMessage(OFX::Message::eMessageError, "actinic.import", msg);
       logAction(instanceId_, "import", "rejected",
-                std::string("\"path\":\"") + actinic::log::jsonEscape(path) + "\",\"detail\":\"" +
-                    actinic::log::jsonEscape(e.what()) + "\"");
+                "\"path\":" + quote(path) + ",\"detail\":" + quote(e.what()));
       return;
     }
 
+    const actinic::DevelopParamValues values = actinic::mapCalibrationToParams(
+        loaded.cal, path, nowIso(), actinic::sha256Hex(loaded.content));
+    const int profileIdx = actinic::crosstalkProfileIndex(values.dev.crosstalk_profile);
+    if (profileIdx < 0) throw std::logic_error("imported crosstalk profile is not a choice option");
+
     beginEditBlock("actinic-import");
+    modeParam_->setValue(1); // calibration mode = Fixed
+    processModeParam_->setValue(values.dev.process_mode == actinic::ProcessMode::BW ? 1 : 0);
     for (int c = 0; c < 3; ++c) {
-      gainParams_[c]->setValue(loaded.cal.gain[c]);
-      offsetParams_[c]->setValue(loaded.cal.offset[c]);
+      floorParams_[c]->setValue(values.dev.floors[c]);
+      ceilParams_[c]->setValue(values.dev.ceils[c]);
+      dmaxParams_[c]->setValue(values.dev.manual_dmax[c]);
+      dminParams_[c]->setValue(values.dev.manual_dmin[c]);
+      wpTrimParams_[c]->setValue(values.dev.white_point_trim[c]);
+      bpTrimParams_[c]->setValue(values.dev.black_point_trim[c]);
     }
-    provParams_[0]->setValue(path);
-    provParams_[1]->setValue(std::to_string(actinic::kSupportedSchemaVersion));
-    provParams_[2]->setValue(nowIso());
-    provParams_[3]->setValue(actinic::sha256Hex(loaded.content));
-    std::string ok = "Import ok: schema_version " + std::to_string(actinic::kSupportedSchemaVersion) +
-                     " from " + path;
-    statusParam_->setValue(ok);
+    dmaxEnableParam_->setValue(values.dev.manual_dmax_enable);
+    dminEnableParam_->setValue(values.dev.manual_dmin_enable);
+    wpOffsetParam_->setValue(values.dev.white_point_offset);
+    bpOffsetParam_->setValue(values.dev.black_point_offset);
+    profileParam_->setValue(profileIdx);
+    strengthParam_->setValue(values.dev.crosstalk_strength);
+    provParams_[0]->setValue(values.prov_source_path);
+    provParams_[1]->setValue(values.prov_schema_version);
+    provParams_[2]->setValue(values.prov_import_time);
+    provParams_[3]->setValue(values.prov_content_sha256);
+    provParams_[4]->setValue(values.prov_meta);
+    metricsParam_->setValue(values.carried_metrics);
+    statusParam_->setValue(actinic::developStatus(values.dev) + " (imported from " + path + ")");
     endEditBlock();
     std::string sha;
     provParams_[3]->getValue(sha);
-    sendMessage(OFX::Message::eMessageMessage, "actinic.import", ok);
+    sendMessage(OFX::Message::eMessageMessage, "actinic.import",
+                "Import ok: schema_version " + values.prov_schema_version + " from " + path);
     logAction(instanceId_, "import", "ok",
-              std::string("\"path\":\"") + actinic::log::jsonEscape(path) +
-                  "\",\"sha256\":\"" + actinic::log::jsonEscape(sha) + "\"");
+              "\"path\":" + quote(path) + ",\"sha256\":" + quote(sha));
   }
 
   void doAnalyze(const OFX::InstanceChangedArgs &args) {
@@ -214,9 +267,6 @@ private:
     std::unique_ptr<OFX::Image> img(srcClip_->fetchImage(args.time, rodOk ? &rod : nullptr));
 
     if (!img) {
-      // Record the failure honestly; never fabricate stats. Arm a read-only
-      // probe of the source image metadata during the next render.
-      probeNextRender_.store(true, std::memory_order_relaxed);
       std::string msg = "Analyze failed: fetchImage returned null at time " +
                         std::to_string(args.time) +
                         (rodOk ? " rod=" + rectDText(rod) : " (RoD unavailable)");
@@ -224,8 +274,7 @@ private:
       analysisStatusParam_->setValue(msg);
       endEditBlock();
       sendMessage(OFX::Message::eMessageError, "actinic.analyze", msg);
-      logAction(instanceId_, "analyze", "fetch-null",
-                std::string("\"detail\":\"") + actinic::log::jsonEscape(msg) + "\"");
+      logAction(instanceId_, "analyze", "fetch-null", "\"detail\":" + quote(msg));
       return;
     }
 
@@ -249,11 +298,11 @@ private:
       metaParam_->setValue(meta);
       endEditBlock();
       sendMessage(OFX::Message::eMessageError, "actinic.analyze", msg);
-      logAction(instanceId_, "analyze", "unsupported-format", "\"meta\":\"" + actinic::log::jsonEscape(meta) + "\"");
+      logAction(instanceId_, "analyze", "unsupported-format", "\"meta\":" + quote(meta));
       return;
     }
 
-    actinic::ImageStats s = actinic::imageStats(
+    const actinic::RenderDiagnostics d = actinic::imageDiagnostics(
         static_cast<const float *>(img->getPixelData()), img->getRowBytes(), bounds.x1, bounds.y1,
         bounds.x2, bounds.y2);
 
@@ -261,29 +310,37 @@ private:
     if (scale.x != 1.0 || scale.y != 1.0) warn += " WARNING: renderScale != 1";
     if (rodOk &&
         (static_cast<double>(bounds.x2 - bounds.x1) < (rod.x2 - rod.x1) * scale.x - 0.5 ||
-         static_cast<double>(bounds.y2 - bounds.y1) < (rod.y2 - rod.y1) * scale.y - 0.5)) {
+         static_cast<double>(bounds.y2 - bounds.y1) < (rod.y2 - rod.y1) * scale.y - 0.5))
       warn += " WARNING: fetched bounds smaller than source RoD at current scale";
-      probeNextRender_.store(true, std::memory_order_relaxed);
-    }
-    std::string msg = "Analyze ok: " + std::to_string(s.pixelCount) + " pixels" + warn;
+    warn += actinic::developSpanWarning(readDevelopParams());
 
+    char clipBuf[96];
+    std::snprintf(clipBuf, sizeof(clipBuf), "clip=(%.6g,%.6g,%.6g)", d.clipFraction[0],
+                  d.clipFraction[1], d.clipFraction[2]);
+    const long long pixels =
+        static_cast<long long>(bounds.x2 - bounds.x1) * static_cast<long long>(bounds.y2 - bounds.y1);
+    std::string msg = "Analyze ok: " + std::to_string(pixels) + " pixels" +
+                      "; nonFinite=" + std::to_string(d.nonFinite) +
+                      " leZero=" + std::to_string(d.leZero) + " gtOne=" + std::to_string(d.gtOne) +
+                      "; " + clipBuf + warn;
+
+    auto clampInt = [](long long v) {
+      return static_cast<int>(std::min<long long>(v, 2147483647LL));
+    };
     beginEditBlock("actinic-analyze");
-    for (int c = 0; c < 3; ++c) {
-      minParams_[c]->setValue(s.ch[c].min);
-      maxParams_[c]->setValue(s.ch[c].max);
-      meanParams_[c]->setValue(s.ch[c].mean);
-    }
-    pixelsParam_->setValue(static_cast<int>(s.pixelCount));
-    nonFiniteParam_->setValue(static_cast<int>(s.nonFiniteCount));
+    for (int c = 0; c < 3; ++c) clipParams_[c]->setValue(d.clipFraction[c]);
+    diagNonFiniteParam_->setValue(clampInt(d.nonFinite));
+    diagLeZeroParam_->setValue(clampInt(d.leZero));
+    diagGtOneParam_->setValue(clampInt(d.gtOne));
     metaParam_->setValue(meta);
     analysisStatusParam_->setValue(msg);
     endEditBlock();
     sendMessage(warn.empty() ? OFX::Message::eMessageMessage : OFX::Message::eMessageWarning,
                 "actinic.analyze", msg);
     logAction(instanceId_, "analyze", "ok",
-              "\"meta\":\"" + actinic::log::jsonEscape(meta) + "\",\"pixels\":" +
-                  std::to_string(s.pixelCount) + ",\"nonFinite\":" +
-                  std::to_string(s.nonFiniteCount));
+              "\"meta\":" + quote(meta) + ",\"nonFinite\":" + std::to_string(d.nonFinite) +
+                  ",\"leZero\":" + std::to_string(d.leZero) + ",\"gtOne\":" +
+                  std::to_string(d.gtOne));
   }
 
   void doRender(const OFX::RenderArguments &args) {
@@ -306,15 +363,10 @@ private:
       throw OFX::Exception::Suite(kOfxStatErrUnsupported);
     }
 
-    // Render reads params, never writes them (VAL-ANALYZE-003).
-    actinic::GainOffset g;
-    for (int c = 0; c < 3; ++c) {
-      double gv = 0.0, ov = 0.0;
-      gainParams_[c]->getValue(gv);
-      offsetParams_[c]->getValue(ov);
-      g.gain[c] = gv;
-      g.offset[c] = ov;
-    }
+    const actinic::DevelopParams p = readDevelopParams();
+    std::string provSha, paramSchema;
+    provParams_[3]->getValue(provSha);
+    paramSchemaParam_->getValue(paramSchema);
 
     const OfxRectI sb = srcImg->getBounds();
     const OfxRectI db = dstImg->getBounds();
@@ -324,42 +376,54 @@ private:
     win.x2 = std::min(win.x2, std::min(sb.x2, db.x2));
     win.y2 = std::min(win.y2, std::min(sb.y2, db.y2));
 
-    actinic::PixelWindow pw{win.x1, win.y1, win.x2, win.y2};
-    actinic::renderWindow(static_cast<const float *>(srcImg->getPixelData()), srcImg->getRowBytes(),
-                          static_cast<float *>(dstImg->getPixelData()), dstImg->getRowBytes(), pw, g);
-
-    if (probeNextRender_.exchange(false, std::memory_order_relaxed)) {
-      // Read-only probe (no param writes) so findings can state which render
-      // contexts deliver full source image data.
-      logAction(instanceId_, "render probe", "ok",
-                "\"meta\":\"srcBounds=" + rectText(sb) + " scale=" + pointText(srcImg->getRenderScale()) +
-                    " depth=" + OFX::mapBitDepthEnumToStr(srcImg->getPixelDepth()) + " components=" +
-                    OFX::mapPixelComponentEnumToStr(srcImg->getPixelComponents()) + "\"");
+    const actinic::PixelWindow pw{win.x1, win.y1, win.x2, win.y2};
+    const actinic::PixelWindow hostWindow{args.renderWindow.x1, args.renderWindow.y1,
+                                          args.renderWindow.x2, args.renderWindow.y2};
+    const int st = actinic::renderDevelopWindow(
+        static_cast<const float *>(srcImg->getPixelData()), srcImg->getRowBytes(),
+        static_cast<float *>(dstImg->getPixelData()), dstImg->getRowBytes(), pw, p,
+        args.renderScale.x);
+    if (st != 0) {
+      logAction(instanceId_, "render", "error",
+                "\"detail\":\"develop render failed with negpy_ffi error " + std::to_string(st) +
+                    "\",\"provSha256\":" +
+                    quote(provSha.empty() ? "none" : provSha));
+      throw OFX::Exception::Suite(kOfxStatFailed);
     }
 
     logAction(instanceId_, "render", "ok",
-              "\"window\":" + rectText(args.renderWindow) + ",\"clippedWindow\":" + rectText(win) +
-                  ",\"dstBounds\":" + rectText(db) + ",\"srcBounds\":" + rectText(sb) +
-                  ",\"scale\":" + pointText(args.renderScale) + ",\"time\":" +
-                  std::to_string(args.time));
+              actinic::developRenderLogPayload(p, paramSchema, provSha, hostWindow, pw,
+                                               args.renderScale.x, args.renderScale.y));
   }
 
   std::string instanceId_;
   OFX::Clip *srcClip_ = nullptr;
   OFX::Clip *dstClip_ = nullptr;
   OFX::StringParam *pathParam_ = nullptr;
-  OFX::StringParam *provParams_[4] = {};
-  OFX::DoubleParam *gainParams_[3] = {};
-  OFX::DoubleParam *offsetParams_[3] = {};
-  OFX::DoubleParam *minParams_[3] = {};
-  OFX::DoubleParam *maxParams_[3] = {};
-  OFX::DoubleParam *meanParams_[3] = {};
-  OFX::IntParam *pixelsParam_ = nullptr;
-  OFX::IntParam *nonFiniteParam_ = nullptr;
+  OFX::ChoiceParam *modeParam_ = nullptr;
+  OFX::ChoiceParam *processModeParam_ = nullptr;
+  OFX::ChoiceParam *profileParam_ = nullptr;
+  OFX::DoubleParam *floorParams_[3] = {};
+  OFX::DoubleParam *ceilParams_[3] = {};
+  OFX::DoubleParam *dmaxParams_[3] = {};
+  OFX::DoubleParam *dminParams_[3] = {};
+  OFX::DoubleParam *wpTrimParams_[3] = {};
+  OFX::DoubleParam *bpTrimParams_[3] = {};
+  OFX::DoubleParam *clipParams_[3] = {};
+  OFX::BooleanParam *dmaxEnableParam_ = nullptr;
+  OFX::BooleanParam *dminEnableParam_ = nullptr;
+  OFX::DoubleParam *wpOffsetParam_ = nullptr;
+  OFX::DoubleParam *bpOffsetParam_ = nullptr;
+  OFX::DoubleParam *strengthParam_ = nullptr;
+  OFX::StringParam *provParams_[5] = {};
+  OFX::StringParam *metricsParam_ = nullptr;
+  OFX::IntParam *diagNonFiniteParam_ = nullptr;
+  OFX::IntParam *diagLeZeroParam_ = nullptr;
+  OFX::IntParam *diagGtOneParam_ = nullptr;
   OFX::StringParam *metaParam_ = nullptr;
   OFX::StringParam *analysisStatusParam_ = nullptr;
   OFX::StringParam *statusParam_ = nullptr;
-  std::atomic<bool> probeNextRender_{false};
+  OFX::StringParam *paramSchemaParam_ = nullptr;
 };
 
 class ActinicPluginFactory : public OFX::PluginFactoryHelper<ActinicPluginFactory> {
@@ -372,22 +436,27 @@ public:
     desc.setLabels(kPluginLabel, kPluginLabel, kPluginLabel);
     desc.setPluginGrouping(kPluginGrouping);
     desc.setPluginDescription(
-        "Phase 1 feasibility spike: JSON calibration import, persistent numeric snapshot, "
-        "per-channel gain/offset transform, full-image analysis. CPU only, float RGBA.");
+        "Film negative development: imports a schema-v2 calibration JSON or takes hand-entered "
+        "bounds, and renders NegPy's normalized log density (fixed calibration). CPU only, "
+        "float RGBA.");
     // Resolve's effect list also consults the General context; declare both.
     desc.addSupportedContext(OFX::eContextFilter);
     desc.addSupportedContext(OFX::eContextGeneral);
     desc.addSupportedBitDepth(OFX::eBitDepthFloat);
     desc.setSupportsTiles(false);        // VAL-RENDER-001
     desc.setHostFrameThreading(false);
-    desc.setRenderThreadSafety(OFX::eRenderFullySafe); // VAL-RENDER-003
+    // eRenderFullySafe: the render reads params and touches only the images the
+    // host handed this instance; the core has no shared mutable state (the FFI
+    // kernels are thread-safe and deterministic, negpy_ffi.h; the action log is
+    // mutex-guarded and never throws).
+    desc.setRenderThreadSafety(OFX::eRenderFullySafe);
     desc.setSupportsMultiResolution(true);
     desc.setTemporalClipAccess(false);
     desc.setRenderTwiceAlways(false);
     desc.setSingleInstance(false);
     desc.setSupportsMultipleClipDepths(false);
     // No overlay interact is declared (VAL-HOST-003).
-    logAction("global", "describe", "ok", "\"plugin\":\"" + kPluginId + "\"");
+    logAction("global", "describe", "ok", "\"plugin\":" + quote(kPluginId));
   }
 
   void describeInContext(OFX::ImageEffectDescriptor &desc, OFX::ContextEnum context) override {
@@ -400,7 +469,7 @@ public:
     } catch (const std::exception &e) {
       logAction("global", "describeInContext", "error",
                 std::string("\"context\":\"") + OFX::mapContextEnumToStr(context) +
-                    "\",\"detail\":\"" + actinic::log::jsonEscape(e.what()) + "\"");
+                    "\",\"detail\":" + quote(e.what()));
       throw;
     }
   }
@@ -414,94 +483,84 @@ public:
     dst->addSupportedComponent(OFX::ePixelComponentRGBA);
     dst->setSupportsTiles(false);
 
-    auto *buildId = desc.defineStringParam(kBuildId);
+    auto *buildId = desc.defineStringParam(actinic::kParamBuildId);
     buildId->setLabel("Build ID");
     buildId->setStringType(OFX::eStringTypeSingleLine);
     buildId->setDefault(ACTINIC_BUILD_ID);
     buildId->setEnabled(false);
     buildId->setAnimates(false);
 
-    auto *path = desc.defineStringParam(kCalibPath);
+    auto *paramSchema = desc.defineStringParam(actinic::kParamParamSchemaVersion);
+    paramSchema->setLabel("Param schema version");
+    paramSchema->setStringType(OFX::eStringTypeSingleLine);
+    paramSchema->setDefault(actinic::kParamSchemaVersionValue);
+    paramSchema->setEnabled(false);
+    paramSchema->setAnimates(false);
+
+    auto *path = desc.defineStringParam(actinic::kParamCalibPath);
     path->setLabel("Calibration JSON");
     path->setStringType(OFX::eStringTypeFilePath);
     path->setEvaluateOnChange(false); // path change alone must not re-render
     path->setAnimates(false);
 
-    auto *importBtn = desc.definePushButtonParam(kImportBtn);
+    auto *importBtn = desc.definePushButtonParam(actinic::kParamImportBtn);
     importBtn->setLabel("Import");
-    auto *analyzeBtn = desc.definePushButtonParam(kAnalyzeBtn);
+    auto *analyzeBtn = desc.definePushButtonParam(actinic::kParamAnalyzeBtn);
     analyzeBtn->setLabel("Analyze");
 
-    for (int c = 0; c < 3; ++c) {
-      auto *gp = desc.defineDoubleParam(kGain[c]);
-      gp->setLabel(std::string("Gain ") + "RGB"[c]);
-      gp->setDefault(1.0);
-      gp->setAnimates(false);
-      gp->setEnabled(false); // snapshot edited only via Import
-      auto *op = desc.defineDoubleParam(kOffset[c]);
-      op->setLabel(std::string("Offset ") + "RGB"[c]);
-      op->setDefault(0.0);
-      op->setAnimates(false);
-      op->setEnabled(false);
+    for (const actinic::ParamSpec &spec : actinic::paramSpecs()) {
+      switch (spec.kind) {
+      case actinic::ParamKind::Choice: {
+        auto *p = desc.defineChoiceParam(spec.id);
+        p->setLabel(spec.label);
+        for (const std::string &option : spec.options) p->appendOption(option);
+        p->setDefault(spec.defIndex);
+        p->setAnimates(false);
+        break;
+      }
+      case actinic::ParamKind::Double: {
+        auto *p = desc.defineDoubleParam(spec.id);
+        p->setLabel(spec.label);
+        p->setDefault(spec.defValue);
+        if (spec.rangeMin != spec.rangeMax) p->setRange(spec.rangeMin, spec.rangeMax);
+        if (spec.dispMin != spec.dispMax) p->setDisplayRange(spec.dispMin, spec.dispMax);
+        p->setAnimates(false);
+        break;
+      }
+      case actinic::ParamKind::Bool: {
+        auto *p = desc.defineBooleanParam(spec.id);
+        p->setLabel(spec.label);
+        p->setDefault(false);
+        p->setAnimates(false);
+        break;
+      }
+      case actinic::ParamKind::StringRO: {
+        auto *p = desc.defineStringParam(spec.id);
+        p->setLabel(spec.label);
+        p->setStringType(OFX::eStringTypeSingleLine);
+        if (!spec.defString.empty()) p->setDefault(spec.defString);
+        p->setEnabled(false);
+        p->setAnimates(false);
+        break;
+      }
+      case actinic::ParamKind::IntRO: {
+        auto *p = desc.defineIntParam(spec.id);
+        p->setLabel(spec.label);
+        p->setDefault(0);
+        p->setEnabled(false);
+        p->setAnimates(false);
+        break;
+      }
+      case actinic::ParamKind::DoubleRO: {
+        auto *p = desc.defineDoubleParam(spec.id);
+        p->setLabel(spec.label);
+        p->setDefault(0.0);
+        p->setEnabled(false);
+        p->setAnimates(false);
+        break;
+      }
+      }
     }
-
-    auto *provPath = desc.defineStringParam(kProvPath);
-    provPath->setLabel("Source path");
-    provPath->setEnabled(false);
-    provPath->setAnimates(false);
-    auto *provSchema = desc.defineStringParam(kProvSchema);
-    provSchema->setLabel("Schema version");
-    provSchema->setEnabled(false);
-    provSchema->setAnimates(false);
-    auto *provTime = desc.defineStringParam(kProvTime);
-    provTime->setLabel("Import time");
-    provTime->setEnabled(false);
-    provTime->setAnimates(false);
-    auto *provSha = desc.defineStringParam(kProvSha);
-    provSha->setLabel("Content sha256");
-    provSha->setEnabled(false);
-    provSha->setAnimates(false);
-
-    for (int c = 0; c < 3; ++c) {
-      auto *mn = desc.defineDoubleParam(kStatMin[c]);
-      mn->setLabel(std::string("Min ") + "RGB"[c]);
-      mn->setDefault(0.0);
-      mn->setEnabled(false);
-      mn->setAnimates(false);
-      auto *mx = desc.defineDoubleParam(kStatMax[c]);
-      mx->setLabel(std::string("Max ") + "RGB"[c]);
-      mx->setDefault(0.0);
-      mx->setEnabled(false);
-      mx->setAnimates(false);
-      auto *mean = desc.defineDoubleParam(kStatMean[c]);
-      mean->setLabel(std::string("Mean ") + "RGB"[c]);
-      mean->setDefault(0.0);
-      mean->setEnabled(false);
-      mean->setAnimates(false);
-    }
-    auto *pixels = desc.defineIntParam(kStatPixels);
-    pixels->setLabel("Pixel count");
-    pixels->setDefault(0);
-    pixels->setEnabled(false);
-    pixels->setAnimates(false);
-    auto *nonFinite = desc.defineIntParam(kStatNonFinite);
-    nonFinite->setLabel("Non-finite pixels");
-    nonFinite->setDefault(0);
-    nonFinite->setEnabled(false);
-    nonFinite->setAnimates(false);
-
-    auto *meta = desc.defineStringParam(kAnalysisMeta);
-    meta->setLabel("Analysis metadata");
-    meta->setEnabled(false);
-    meta->setAnimates(false);
-    auto *analysisStatus = desc.defineStringParam(kAnalysisStatus);
-    analysisStatus->setLabel("Analysis status");
-    analysisStatus->setEnabled(false);
-    analysisStatus->setAnimates(false);
-    auto *status = desc.defineStringParam(kStatus);
-    status->setLabel("Status");
-    status->setEnabled(false);
-    status->setAnimates(false);
   }
 
   OFX::ImageEffect *createInstance(OfxImageEffectHandle handle, OFX::ContextEnum context) override {
