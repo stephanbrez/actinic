@@ -311,6 +311,10 @@ recorded in the §8 deferred scope register.
     or after a param-schema change, re-run `create` with its 5 GUI steps). Host evidence
     remains valid while `ofx/src` is behaviorally unchanged (currently true: only
     comment edits since `2790104d`, commit `703a5e9`).
+12. **Offset/trim range mismatch.** The white/black point offset and trim params accept
+    ±20 (slider ±0.25) while schema v2 import rejects values outside ±0.25; manual entry
+    and JSON import therefore disagree beyond ±0.25 (math is valid either way). Deferred
+    to Phase 3 (deferred scope register).
 
 ## 8. Rename / Phase 1 break note
 
